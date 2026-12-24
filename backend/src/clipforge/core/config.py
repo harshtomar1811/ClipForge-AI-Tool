@@ -1,0 +1,116 @@
+"""Application settings.
+
+Every setting has a safe default, can be changed in the `.env` file, and is
+checked once when a process starts. A wrong value stops the program with a clear
+message instead of causing a strange failure an hour later.
+"""
+
+import os
+import sys
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# backend/src/clipforge/core/config.py -> the repository root is four folders up.
+REPOSITORY_ROOT = Path(__file__).resolve().parents[4]
+BACKEND_ROOT = REPOSITORY_ROOT / "backend"
+
+
+def _default_data_dir() -> Path:
+    if sys.platform == "win32":
+        return Path(os.environ.get("SYSTEMDRIVE", "C:") + "\\") / "ClipForgeData"
+    return Path.home() / "ClipForgeData"
+
+
+class Settings(BaseSettings):
+    """All settings, read from environment variables that start with CLIPFORGE_."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="CLIPFORGE_",
+        env_file=REPOSITORY_ROOT / ".env",
+        env_file_encoding="utf-8",
+        env_ignore_empty=True,
+        extra="ignore",
+    )
+
+    # Files
+    data_dir: Path = Field(default_factory=_default_data_dir)
+    storage_quota_gb: int = Field(default=100, ge=1)
+    min_free_disk_gb: int = Field(default=10, ge=1)
+
+    # Services
+    database_url: str = ""
+    redis_url: str = "redis://127.0.0.1:6379/0"
+
+    # Network. The API is meant for this computer only.
+    api_host: Literal["127.0.0.1", "localhost"] = "127.0.0.1"
+    api_port: int = Field(default=8000, ge=1024, le=65535)
+    web_port: int = Field(default=5173, ge=1024, le=65535)
+
+    # External programs. A bare name is looked up on PATH.
+    ffmpeg_path: str = "ffmpeg"
+    ffprobe_path: str = "ffprobe"
+    nvidia_smi_path: str = "nvidia-smi"
+
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+
+    # Jobs
+    job_max_attempts: int = Field(default=3, ge=1, le=10)
+    job_heartbeat_seconds: float = Field(default=1.0, gt=0)
+    job_stale_after_seconds: float = Field(default=15.0, gt=0)
+    job_retry_delay_seconds: float = Field(default=5.0, ge=0)
+
+    @field_validator("data_dir")
+    @classmethod
+    def _data_dir_must_be_absolute(cls, value: Path) -> Path:
+        value = value.expanduser()
+        if not value.is_absolute():
+            raise ValueError(
+                "CLIPFORGE_DATA_DIR must be a full path, for example C:\\ClipForgeData"
+            )
+        return value
+
+    @property
+    def database_dir(self) -> Path:
+        return self.data_dir / "db"
+
+    @property
+    def log_dir(self) -> Path:
+        return self.data_dir / "logs"
+
+    @property
+    def temp_dir(self) -> Path:
+        return self.data_dir / "tmp"
+
+    @property
+    def resolved_database_url(self) -> str:
+        """The configured database, or SQLite inside the data folder."""
+        if self.database_url:
+            return self.database_url
+        return f"sqlite:///{(self.database_dir / 'clipforge.db').as_posix()}"
+
+    @property
+    def data_dir_is_synced(self) -> bool:
+        """True when the data folder sits inside a cloud-synced folder."""
+        parts = {part.lower() for part in self.data_dir.parts}
+        return any(part.startswith(("onedrive", "dropbox", "google drive")) for part in parts)
+
+    @property
+    def allowed_origins(self) -> frozenset[str]:
+        """Web addresses that may change data through the API."""
+        ports = (self.web_port, self.api_port)
+        return frozenset(f"http://{host}:{p}" for host in ("127.0.0.1", "localhost") for p in ports)
+
+    def create_directories(self) -> None:
+        """Create the data folders. Safe to call more than once."""
+        for directory in (self.data_dir, self.database_dir, self.log_dir, self.temp_dir):
+            directory.mkdir(parents=True, exist_ok=True)
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Return the settings, read once per process."""
+    return Settings()

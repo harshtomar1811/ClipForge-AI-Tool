@@ -1,0 +1,107 @@
+"""The complete road: queue, real worker process, child process, database."""
+
+import subprocess
+import sys
+import time
+import uuid
+from collections.abc import Callable, Iterator
+
+import pytest
+
+from clipforge.core.config import Settings
+from clipforge.core.errors import QueueUnavailableError
+from clipforge.core.processes import kill_process_tree
+from clipforge.db.models import Job, JobQueue, JobStatus
+from clipforge.db.session import session_scope
+from clipforge.jobs import presence
+from clipforge.jobs.dispatch import dispatch
+from clipforge.services import jobs
+
+pytestmark = [pytest.mark.redis, pytest.mark.usefixtures("redis", "database")]
+
+
+@pytest.fixture
+def start_worker(settings: Settings) -> Iterator[Callable[[str], subprocess.Popen[bytes]]]:
+    started: list[subprocess.Popen[bytes]] = []
+
+    def _start(queue: str) -> subprocess.Popen[bytes]:
+        process = subprocess.Popen([sys.executable, "-m", "clipforge.jobs.worker", queue])
+        started.append(process)
+        return process
+
+    yield _start
+    for process in started:
+        kill_process_tree(process.pid)
+        process.wait(timeout=5)
+
+
+def _create(queue: JobQueue, seconds: float) -> uuid.UUID:
+    with session_scope() as session:
+        job, _ = jobs.create_job(
+            session,
+            stage="self_test",
+            queue=queue,
+            params={"duration_seconds": seconds},
+            stage_key=uuid.uuid4().hex,
+            max_attempts=3,
+        )
+    return job.id
+
+
+def _wait_for(job_id: uuid.UUID, condition: Callable[[Job], bool], seconds: float = 30) -> Job:
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        with session_scope() as session:
+            job = jobs.get_job(session, job_id)
+        if condition(job):
+            return job
+        time.sleep(0.1)
+    raise AssertionError(f"The job stayed at {job.status}, {job.progress:.0%}: {job.message}")
+
+
+@pytest.mark.parametrize("queue", list(JobQueue))
+def test_each_worker_finishes_a_job(
+    queue: JobQueue, start_worker: Callable[[str], object], settings: Settings
+) -> None:
+    start_worker(queue)
+    job_id = _create(queue, seconds=1)
+    dispatch(job_id, queue)
+    job = _wait_for(job_id, lambda job: job.status == JobStatus.COMPLETED)
+    assert (job.progress, job.attempt) == (1.0, 1)
+    with presence.redis_client(settings) as client:
+        assert list(presence.find_workers(client)) == [queue]
+
+
+def test_a_killed_worker_loses_nothing(
+    start_worker: Callable[[str], subprocess.Popen[bytes]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("CLIPFORGE_JOB_STALE_AFTER_SECONDS", "2")
+    first = start_worker("cpu")
+    job_id = _create(JobQueue.CPU, seconds=3)
+    dispatch(job_id, JobQueue.CPU)
+    _wait_for(job_id, lambda job: job.progress > 0.2)
+
+    first.kill()  # Only the worker, as a crash would. Its child must stop itself.
+    first.wait(timeout=5)
+    start_worker("cpu")
+    job = _wait_for(job_id, lambda job: job.status == JobStatus.COMPLETED)
+    assert job.attempt == 2
+
+
+def test_a_job_saved_while_redis_was_empty_still_runs(
+    start_worker: Callable[[str], object],
+) -> None:
+    job_id = _create(JobQueue.CPU, seconds=1)  # Never sent to the queue.
+    start_worker("cpu")
+    _wait_for(job_id, lambda job: job.status == JobStatus.COMPLETED)
+
+
+def test_a_stopped_redis_gives_a_clear_error_quickly(monkeypatch: pytest.MonkeyPatch) -> None:
+    from clipforge.core.config import get_settings
+
+    monkeypatch.setenv("CLIPFORGE_REDIS_URL", "redis://127.0.0.1:1/0")
+    get_settings.cache_clear()
+    started = time.monotonic()
+    with pytest.raises(QueueUnavailableError, match="not running"):
+        dispatch(uuid.uuid4(), "cpu")
+    assert time.monotonic() - started < 3

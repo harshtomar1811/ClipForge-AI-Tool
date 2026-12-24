@@ -1,0 +1,27 @@
+@echo off
+rem ClipForge commands. Works in PowerShell and in Command Prompt:
+rem   .\clipforge start
+setlocal
+if "%~1"=="" goto help
+set "CF_SCRIPT=%~dp0scripts\%~1.ps1"
+if /i "%~1"=="common" goto help
+if not exist "%CF_SCRIPT%" goto help
+set "CF_ARGS="
+:next
+shift /1
+if "%~1"=="" goto run
+set CF_ARGS=%CF_ARGS% %1
+goto next
+:run
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%CF_SCRIPT%" %CF_ARGS%
+exit /b %ERRORLEVEL%
+:help
+echo Usage: .\clipforge COMMAND
+echo.
+echo   check    Look at this computer and list missing programs
+echo   setup    Install packages and prepare the data folder (run once, and after updates)
+echo   start    Start everything and open the page
+echo   test     Run all tests
+echo   types    Update the TypeScript types after an API change
+echo   run      Run one backend tool, for example: .\clipforge run alembic history
+exit /b 1

@@ -1,0 +1,38 @@
+# Secrets and local settings. Only .env.example is shared.
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+dist/
+*.tsbuildinfo
+
+# ClipForge data must never be committed. It lives in the data folder.
+*.db
+*.db-wal
+*.db-shm
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.wav
+logs/
+
+# Editors and operating systems
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

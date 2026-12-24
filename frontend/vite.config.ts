@@ -1,0 +1,33 @@
+import { fileURLToPath, URL } from 'node:url'
+
+import tailwindcss from '@tailwindcss/vite'
+import react from '@vitejs/plugin-react'
+import { loadEnv } from 'vite'
+import { defineConfig } from 'vitest/config'
+
+export default defineConfig(({ mode }) => {
+  // The backend and the frontend read the same .env file in the main folder.
+  const env = loadEnv(mode, fileURLToPath(new URL('..', import.meta.url)), 'CLIPFORGE_')
+  const apiPort = env.CLIPFORGE_API_PORT || '8000'
+  const webPort = Number(env.CLIPFORGE_WEB_PORT || '5173')
+
+  return {
+    plugins: [react(), tailwindcss()],
+    resolve: {
+      alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
+    },
+    server: {
+      host: '127.0.0.1',
+      port: webPort,
+      strictPort: true,
+      // The browser talks to one address only. Vite passes /api on to FastAPI.
+      proxy: { '/api': `http://127.0.0.1:${apiPort}` },
+    },
+    test: {
+      environment: 'jsdom',
+      include: ['tests/**/*.test.{ts,tsx}'],
+      setupFiles: ['tests/setup.ts'],
+      restoreMocks: true,
+    },
+  }
+})

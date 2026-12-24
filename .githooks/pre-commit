@@ -1,0 +1,3 @@
+#!/bin/sh
+# Runs before every commit. Switched on by setup.ps1.
+exec uv run --no-project --python 3.11 --quiet scripts/check_secrets.py --staged

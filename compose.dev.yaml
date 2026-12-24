@@ -1,0 +1,45 @@
+# Services used while developing. The full application gets its own
+# compose.yaml in Task 10.
+#
+# Both ports are bound to 127.0.0.1, so nothing else on your network can
+# reach them.
+
+name: clipforge-dev
+
+services:
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  # Only used by the test suite, to prove that migrations work on PostgreSQL.
+  # Started by test.ps1, or with: docker compose -f compose.dev.yaml --profile test up -d
+  postgres-test:
+    image: postgres:17-alpine
+    profiles: ["test"]
+    environment:
+      POSTGRES_USER: clipforge
+      POSTGRES_PASSWORD: local-test-only
+      POSTGRES_DB: clipforge_test
+    ports:
+      - "127.0.0.1:5433:5432"
+    # Test data is kept in memory and disappears with the container.
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U clipforge -d clipforge_test"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  redis-data:

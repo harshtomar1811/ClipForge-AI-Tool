@@ -1,0 +1,76 @@
+# Shared by all scripts. Written for Windows PowerShell 5.1, which every Windows
+# 10 and 11 computer has. Plain English letters only: version 5.1 misreads others.
+
+Set-StrictMode -Version 2.0
+$ErrorActionPreference = 'Stop'
+
+$RepoRoot = Split-Path -Parent $PSScriptRoot
+$BackendRoot = Join-Path $RepoRoot 'backend'
+$FrontendRoot = Join-Path $RepoRoot 'frontend'
+$EnvFile = Join-Path $RepoRoot '.env'
+$ComposeFile = Join-Path $RepoRoot 'compose.dev.yaml'
+
+function Write-Good([string]$Text) { Write-Host '  [ OK ] ' -ForegroundColor Green -NoNewline; Write-Host $Text }
+function Write-Note([string]$Text) { Write-Host '  [NOTE] ' -ForegroundColor Yellow -NoNewline; Write-Host $Text }
+function Write-Bad([string]$Text) { Write-Host '  [MISS] ' -ForegroundColor Red -NoNewline; Write-Host $Text }
+function Write-Title([string]$Text) { Write-Host ''; Write-Host $Text -ForegroundColor Cyan }
+
+function Get-Setting([string]$Name, [string]$Default) {
+    # Reads one value from .env. A real environment variable wins, as in Python.
+    $fromSystem = [Environment]::GetEnvironmentVariable($Name)
+    if ($fromSystem) { return $fromSystem }
+    if (Test-Path -LiteralPath $EnvFile) {
+        foreach ($line in Get-Content -LiteralPath $EnvFile -Encoding UTF8) {
+            if ($line -match "^\s*$Name\s*=\s*(.+?)\s*$") { return $Matches[1].Trim('"', "'") }
+        }
+    }
+    return $Default
+}
+
+function Test-Program([string]$Name) {
+    return $null -ne (Get-Command $Name -CommandType Application -ErrorAction SilentlyContinue)
+}
+
+function Invoke-Program([string]$Name, [string[]]$Arguments, [string]$Folder = $RepoRoot) {
+    # Runs a program in a folder and stops the script if it fails.
+    Push-Location -LiteralPath $Folder
+    try {
+        & $Name @Arguments
+        if ($LASTEXITCODE -ne 0) {
+            throw "This command failed with code ${LASTEXITCODE}: $Name $($Arguments -join ' ')"
+        }
+    }
+    finally { Pop-Location }
+}
+
+function Test-DockerRunning {
+    if (-not (Test-Program 'docker')) { return $false }
+    # Docker writes warnings to its error stream. They must not stop the script.
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'SilentlyContinue'
+    try { docker info 2>$null | Out-Null; return $LASTEXITCODE -eq 0 }
+    finally { $ErrorActionPreference = $previous }
+}
+
+function Start-DockerIfNeeded {
+    if (Test-DockerRunning) { return }
+    $desktop = Join-Path $env:ProgramFiles 'Docker\Docker\Docker Desktop.exe'
+    if (-not (Test-Path -LiteralPath $desktop)) {
+        throw 'Docker Desktop is not installed. Run: winget install Docker.DockerDesktop'
+    }
+    Write-Host '  Starting Docker Desktop. The first start can take a few minutes...'
+    Start-Process -FilePath $desktop
+    $end = (Get-Date).AddMinutes(4)
+    while ((Get-Date) -lt $end) {
+        Start-Sleep -Seconds 3
+        if (Test-DockerRunning) { return }
+    }
+    throw 'Docker Desktop did not start in time. Open it, wait until it says "running", then try again.'
+}
+
+$DataDir = Get-Setting 'CLIPFORGE_DATA_DIR' (Join-Path "$env:SystemDrive\" 'ClipForgeData')
+
+# Keep the Python environment out of OneDrive. It holds thousands of files, and
+# several gigabytes once the AI libraries arrive in Task 3.
+$env:UV_PROJECT_ENVIRONMENT = Join-Path $DataDir 'venv'
+$PythonExe = Join-Path $DataDir 'venv\Scripts\python.exe'
