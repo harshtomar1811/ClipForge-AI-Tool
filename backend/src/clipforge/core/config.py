@@ -40,6 +40,11 @@ class Settings(BaseSettings):
     data_dir: Path = Field(default_factory=_default_data_dir)
     storage_quota_gb: int = Field(default=100, ge=1)
     min_free_disk_gb: int = Field(default=10, ge=1)
+    max_upload_gb: int = Field(default=10, ge=1, le=100)
+
+    # Pasted YouTube links. YouTube does not allow one app to download videos and
+    # also upload through its API, so Task 8 will need this switched off.
+    youtube_links_enabled: bool = True
 
     # Services
     database_url: str = ""
@@ -84,6 +89,14 @@ class Settings(BaseSettings):
     @property
     def temp_dir(self) -> Path:
         return self.data_dir / "tmp"
+
+    @property
+    def max_upload_bytes(self) -> int:
+        return self.max_upload_gb * 1024**3
+
+    @property
+    def min_free_disk_bytes(self) -> int:
+        return self.min_free_disk_gb * 1024**3
 
     @property
     def resolved_database_url(self) -> str:

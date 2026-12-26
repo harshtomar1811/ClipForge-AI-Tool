@@ -1,7 +1,7 @@
 # Starts everything in this terminal and opens the page. Ctrl+C stops it.
 . (Join-Path $PSScriptRoot 'common.ps1')
 
-if (-not (Test-Path -LiteralPath $PythonExe)) { throw 'ClipForge is not set up yet. Run: .\clipforge setup' }
+Assert-Ready
 
 Write-Title 'Starting Redis'
 Start-DockerIfNeeded

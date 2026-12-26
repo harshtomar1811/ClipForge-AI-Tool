@@ -1,7 +1,7 @@
 # Runs every check and test, and shows a summary at the end.
 . (Join-Path $PSScriptRoot 'common.ps1')
 
-if (-not (Test-Path -LiteralPath $PythonExe)) { throw 'ClipForge is not set up yet. Run: .\clipforge setup' }
+Assert-Ready
 
 Write-Title 'Starting Redis and a temporary PostgreSQL'
 Start-DockerIfNeeded

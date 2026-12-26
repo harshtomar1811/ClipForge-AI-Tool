@@ -1,4 +1,11 @@
-import { ActivityIcon, type LucideIcon } from 'lucide-react'
+import {
+  ActivityIcon,
+  CirclePlusIcon,
+  FolderIcon,
+  LayoutDashboardIcon,
+  ListVideoIcon,
+  type LucideIcon,
+} from 'lucide-react'
 
 export type NavigationItem = { label: string; path: string; icon: LucideIcon }
 
@@ -7,5 +14,9 @@ export type NavigationItem = { label: string; path: string; icon: LucideIcon }
  * shows a page that does not work yet.
  */
 export const navigation: NavigationItem[] = [
+  { label: 'Dashboard', path: '/', icon: LayoutDashboardIcon },
+  { label: 'New project', path: '/new', icon: CirclePlusIcon },
+  { label: 'Projects', path: '/projects', icon: FolderIcon },
+  { label: 'Processing queue', path: '/queue', icon: ListVideoIcon },
   { label: 'System status', path: '/system', icon: ActivityIcon },
 ]

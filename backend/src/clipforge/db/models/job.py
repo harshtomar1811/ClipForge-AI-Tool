@@ -3,13 +3,26 @@
 import uuid
 from datetime import datetime
 from enum import StrEnum
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import CheckConstraint, Float, Index, Integer, String, Text, Uuid, false
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import (
+    CheckConstraint,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    Uuid,
+    false,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from clipforge.db.base import Base
+from clipforge.db.base import Base, one_of
 from clipforge.db.types import UtcDateTime, utc_now
+
+if TYPE_CHECKING:
+    from clipforge.db.models.project import Project
 
 
 class JobStatus(StrEnum):
@@ -27,21 +40,22 @@ class JobQueue(StrEnum):
     CPU = "cpu"
 
 
-def _one_of(column: str, values: type[StrEnum]) -> str:
-    return f"{column} IN ({', '.join(repr(str(value)) for value in values)})"
-
-
 class Job(Base):
     __tablename__ = "jobs"
     __table_args__ = (
-        CheckConstraint(_one_of("status", JobStatus), name="status_valid"),
-        CheckConstraint(_one_of("queue", JobQueue), name="queue_valid"),
+        one_of("status", JobStatus),
+        one_of("queue", JobQueue),
         CheckConstraint("progress >= 0 AND progress <= 1", name="progress_range"),
         Index("ix_jobs_queue_status", "queue", "status"),
         Index("ix_jobs_created_at", "created_at"),
+        Index("ix_jobs_project_id", "project_id"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    # Empty for the self-test, which belongs to no project.
+    project_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), default=None
+    )
     stage: Mapped[str] = mapped_column(String(64))
     queue: Mapped[str] = mapped_column(String(16))
     # Fingerprint of the stage and its inputs. Unique, so the same work can
@@ -70,3 +84,5 @@ class Job(Base):
     heartbeat_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=None)
     # Set while a pending job waits to be sent to the queue again.
     retry_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=None)
+
+    project: Mapped["Project | None"] = relationship(back_populates="jobs")

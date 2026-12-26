@@ -12,10 +12,11 @@ from clipforge.db.models import JobQueue, JobStatus
 class JobRead(BaseModel):
     """A background job, as the web page sees it."""
 
-    model_config = ConfigDict(from_attributes=True)
-
     id: uuid.UUID
     stage: str
+    label: str = Field(description="The stage in words.")
+    project_id: uuid.UUID | None
+    project_title: str | None
     queue: JobQueue
     status: JobStatus
     progress: float = Field(description="From 0 to 1.")

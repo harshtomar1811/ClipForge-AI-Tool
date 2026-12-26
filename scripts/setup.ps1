@@ -23,6 +23,7 @@ Write-Good "Installed in $env:UV_PROJECT_ENVIRONMENT"
 Write-Title '4 of 6: Web packages'
 Invoke-Program 'npm.cmd' @('ci', '--no-fund', '--no-audit') $FrontendRoot
 Write-Good 'Installed in frontend\node_modules'
+Save-PackageStamp
 
 Write-Title '5 of 6: Redis and database'
 Start-DockerIfNeeded

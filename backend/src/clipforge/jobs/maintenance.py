@@ -20,6 +20,7 @@ from clipforge.db.types import utc_now
 from clipforge.jobs import presence
 from clipforge.jobs.dispatch import dispatch
 from clipforge.services import jobs as job_service
+from clipforge.storage.files import Storage
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +33,7 @@ class Maintenance:
     def __init__(self, settings: Settings, queue: JobQueue) -> None:
         self.settings = settings
         self.queue = queue
+        self._storage = Storage(settings.data_dir)
         self._redis = presence.redis_client(settings)
         self._redis_run: str | None = None
         self._next_resend = 0.0
@@ -39,6 +41,9 @@ class Maintenance:
         self._thread = threading.Thread(target=self._loop, name="maintenance", daemon=True)
 
     def start(self) -> None:
+        if self.queue == JobQueue.CPU:
+            with session_scope() as session:
+                self._storage.clean_temporary_files(job_service.active_job_ids(session))
         self._thread.start()
 
     def stop(self) -> None:
@@ -63,6 +68,8 @@ class Maintenance:
         except RedisError:
             logger.warning("Redis did not answer. Is Docker Desktop running?")
             redis_run = None
+        if self.queue == JobQueue.CPU:
+            self._storage.finish_deletions()
         try:
             self.rescue_jobs()
             # A different run means first contact, or a restart that may have

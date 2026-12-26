@@ -21,7 +21,8 @@ from clipforge.services import jobs
 CHILD_WITH_TEST_STAGES = """
 import os, sys, time
 from clipforge.jobs import child
-from clipforge.jobs.stages import STAGES, Stage, StageError
+from clipforge.engines.errors import EngineError
+from clipforge.jobs.stages import STAGES, Stage
 
 def noisy(params, context):
     print("this library prints to standard output")
@@ -30,7 +31,7 @@ def noisy(params, context):
     return {"text": params["text"]}
 
 def refuse(params, context):
-    raise StageError(params["code"], "Explained reason", retryable=params["retryable"])
+    raise EngineError(params["code"], "Explained reason", retryable=params["retryable"])
 
 def bug(params, context):
     return 1 / 0

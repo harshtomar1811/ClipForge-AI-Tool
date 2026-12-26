@@ -2,5 +2,16 @@
 
 from clipforge.db.models.app_setting import AppSetting
 from clipforge.db.models.job import Job, JobQueue, JobStatus
+from clipforge.db.models.media_asset import AssetKind, MediaAsset
+from clipforge.db.models.project import Project, SourceType
 
-__all__ = ["AppSetting", "Job", "JobQueue", "JobStatus"]
+__all__ = [
+    "AppSetting",
+    "AssetKind",
+    "Job",
+    "JobQueue",
+    "JobStatus",
+    "MediaAsset",
+    "Project",
+    "SourceType",
+]

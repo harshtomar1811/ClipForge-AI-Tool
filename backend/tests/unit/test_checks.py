@@ -4,6 +4,7 @@ import pytest
 
 from clipforge.core.config import Settings
 from clipforge.core.processes import CommandResult, ProgramNotFoundError
+from clipforge.engines.media import encoders
 from clipforge.schemas.system import CheckStatus, SystemCheck
 from clipforge.system import checks
 
@@ -73,6 +74,8 @@ def test_encoder_results_decide_the_status(
         return CommandResult(1, "", "[h264_nvenc @ 0x5624] Cannot load nvcuda.dll\nmore text")
 
     monkeypatch.setattr(checks, "run_command", fake)
+    monkeypatch.setattr(encoders, "run_command", fake)
+    encoders.forget_encoder_tests()
     check = checks.check_ffmpeg(settings)
     assert check.status == status
     assert _facts(check)["GPU encoder test"] == gpu_result

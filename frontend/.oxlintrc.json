@@ -4,7 +4,11 @@
   "categories": { "correctness": "error" },
   "rules": {
     "react/rules-of-hooks": "error",
-    "react/exhaustive-deps": "error"
+    "react/exhaustive-deps": "error",
+    "jsx-a11y/label-has-associated-control": [
+      "error",
+      { "controlComponents": ["Input", "Select"], "depth": 3 }
+    ]
   },
   "ignorePatterns": ["src/api/schema.d.ts"]
 }

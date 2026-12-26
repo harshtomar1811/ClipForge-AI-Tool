@@ -5,8 +5,10 @@ import sys
 import time
 import uuid
 from collections.abc import Callable, Iterator
+from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 
 from clipforge.core.config import Settings
 from clipforge.core.errors import QueueUnavailableError
@@ -70,6 +72,23 @@ def test_each_worker_finishes_a_job(
     assert (job.progress, job.attempt) == (1.0, 1)
     with presence.redis_client(settings) as client:
         assert list(presence.find_workers(client)) == [queue]
+
+
+def test_an_upload_is_prepared_by_the_workers(
+    start_worker: Callable[[str], object], client: TestClient, sample: Callable[[str], Path]
+) -> None:
+    for queue in JobQueue:
+        start_worker(queue)
+    data = sample("uneven.mp4").read_bytes()
+    project = client.post(
+        "/api/v1/projects/upload", params={"file_name": "talk.mp4"}, content=data
+    ).json()
+    end = time.monotonic() + 60
+    while project["status"] == "processing" and time.monotonic() < end:
+        time.sleep(0.2)
+        project = client.get(f"/api/v1/projects/{project['id']}").json()
+    assert project["status"] == "ready", project
+    assert len(project["assets"]) == 5
 
 
 def test_a_killed_worker_loses_nothing(

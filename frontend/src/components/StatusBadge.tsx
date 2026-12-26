@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 
 import type { Job } from '@/api/jobs'
+import type { ProjectStatus } from '@/api/projects'
 import type { CheckStatus } from '@/api/system'
 import { Badge, type BadgeVariant } from '@/components/ui/badge'
 
@@ -29,6 +30,13 @@ const JOB_LOOKS: Record<Job['status'], Look> = {
   cancelled: { label: 'Cancelled', variant: 'neutral', icon: BanIcon },
 }
 
+const PROJECT_LOOKS: Record<ProjectStatus, Look> = {
+  processing: { label: 'Preparing', variant: 'info', icon: LoaderCircleIcon, spin: true },
+  ready: { label: 'Ready', variant: 'success', icon: CircleCheckIcon },
+  failed: { label: 'Failed', variant: 'error', icon: CircleXIcon },
+  cancelled: { label: 'Cancelled', variant: 'neutral', icon: BanIcon },
+}
+
 function StatusBadge({ look: { label, variant, icon: Icon, spin } }: { look: Look }) {
   return (
     <Badge variant={variant}>
@@ -44,4 +52,8 @@ export function CheckStatusBadge({ status }: { status: CheckStatus }) {
 
 export function JobStatusBadge({ status }: { status: Job['status'] }) {
   return <StatusBadge look={JOB_LOOKS[status]} />
+}
+
+export function ProjectStatusBadge({ status }: { status: ProjectStatus }) {
+  return <StatusBadge look={PROJECT_LOOKS[status]} />
 }

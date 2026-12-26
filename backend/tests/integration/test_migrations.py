@@ -3,13 +3,13 @@
 import pytest
 from alembic.autogenerate import compare_metadata
 from alembic.runtime.migration import MigrationContext
-from sqlalchemy import inspect, select
+from sqlalchemy import inspect, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from clipforge.core.config import Settings
 from clipforge.db import migrations
-from clipforge.db.models import Job, JobQueue
+from clipforge.db.models import Job, JobQueue, MediaAsset, Project
 from clipforge.db.session import create_database_engine
 from clipforge.services import jobs
 
@@ -26,7 +26,9 @@ def test_up_down_and_up_again(url: str) -> None:
     engine = create_database_engine(url)
     try:
         migrations.upgrade(url)
-        assert {"jobs", "app_settings"} <= set(inspect(engine).get_table_names())
+        assert {"jobs", "projects", "media_assets", "app_settings"} <= set(
+            inspect(engine).get_table_names()
+        )
         assert migrations.applied_revision(engine) == migrations.latest_revision()
 
         migrations.downgrade(url)
@@ -34,6 +36,51 @@ def test_up_down_and_up_again(url: str) -> None:
 
         migrations.upgrade(url)
         assert migrations.applied_revision(engine) == migrations.latest_revision()
+    finally:
+        engine.dispose()
+
+
+def test_task_1_jobs_survive_the_upgrade_and_keep_their_rules(url: str) -> None:
+    """Your database already holds self-test jobs when 0002 runs."""
+    migrations.upgrade(url, "0001")
+    engine = create_database_engine(url)
+    columns = "id, stage, queue, stage_key, status, progress, message, attempt, max_attempts"
+    row = f"'{'a' * 32}', 'self_test', 'gpu', 'old', 'completed', 1, 'Finished', 1, 3"
+    insert = (
+        f"INSERT INTO jobs ({columns}, params, created_at) VALUES ({row}, '{{}}', '2026-12-24')"
+    )
+    try:
+        with engine.begin() as connection:
+            connection.execute(text(insert))
+        migrations.upgrade(url)
+        for revision in ("0002", "0001"):
+            if revision == "0001":
+                migrations.downgrade(url, "0001")
+            with engine.connect() as connection:
+                assert connection.scalar(text("SELECT status FROM jobs")) == "completed"
+                assert connection.scalar(text("SELECT cancel_requested FROM jobs")) in (0, False)
+            with pytest.raises(IntegrityError), engine.begin() as connection:
+                connection.execute(text("UPDATE jobs SET status = 'nonsense'"))
+            with pytest.raises(IntegrityError), engine.begin() as connection:
+                connection.execute(text("UPDATE jobs SET progress = 2"))
+    finally:
+        engine.dispose()
+
+
+def test_deleting_a_project_deletes_its_rows(url: str) -> None:
+    migrations.upgrade(url)
+    engine = create_database_engine(url)
+    try:
+        with Session(engine) as session, session.begin():
+            project = Project(title="Talk", source_type="upload", source_name="talk.mp4")
+            project.assets.append(MediaAsset(kind="source", path="x", size_bytes=1, details={}))
+            project.jobs.append(Job(stage="audio", queue="cpu", stage_key="k"))
+            session.add(project)
+        with Session(engine) as session, session.begin():
+            session.delete(session.scalars(select(Project)).one())
+        with Session(engine) as session:
+            assert session.scalars(select(MediaAsset)).all() == []
+            assert session.scalars(select(Job)).all() == []
     finally:
         engine.dispose()
 

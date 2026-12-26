@@ -23,6 +23,7 @@ os.environ["CLIPFORGE_REDIS_URL"] = TEST_REDIS_URL
 from clipforge.core import config  # noqa: E402
 from clipforge.db import migrations, session  # noqa: E402
 from clipforge.jobs import presence  # noqa: E402
+from media import make  # noqa: E402
 
 TEST_POSTGRES_URL = os.environ.get(
     "CLIPFORGE_TEST_POSTGRES_URL",
@@ -102,3 +103,45 @@ def postgres_url() -> Iterator[str]:
     finally:
         engine.dispose()
     yield TEST_POSTGRES_URL
+
+
+class Samples:
+    """Makes each test video once, on first use, and shares it between tests."""
+
+    def __init__(self, folder: Path) -> None:
+        self._folder = folder
+
+    def __call__(self, name: str) -> Path:
+        path = self._folder / name
+        if path.exists():
+            return path
+        match name:
+            case "silent.mp4":
+                return make.make_silent_video(path)
+            case "sound_only.mp4":
+                return make.make_sound_only(path)
+            case "uneven.mp4" | "uneven.webm":
+                return make.make_uneven_video(path)
+            case "text.mp4":
+                path.write_text("Just some words. " * 500, encoding="utf-8")
+            case "empty.mp4":
+                path.touch()
+            case "playlist.mp4":
+                path.write_text("#EXTM3U\n#EXTINF:5,\nfile:///etc/passwd\n", encoding="utf-8")
+            case "cut.mp4":
+                source = make.make_video(
+                    self._folder / "long.mp4", seconds=30, options=("-movflags", "+faststart")
+                )
+                return make.cut_file(source, path, keep=0.5)
+            case "cut_without_index.mp4":
+                return make.cut_file(self("talk.mp4"), path, keep=0.5)
+            case "short.mp4":
+                return make.make_video(path, seconds=0.4)
+            case _:
+                return make.make_video(path)
+        return path
+
+
+@pytest.fixture(scope="session")
+def sample(tmp_path_factory: pytest.TempPathFactory) -> Samples:
+    return Samples(tmp_path_factory.mktemp("videos"))

@@ -2,6 +2,7 @@ import { NavLink } from 'react-router'
 
 import { navigation } from '@/app/navigation'
 import { Logo } from '@/components/Logo'
+import { UploadStatus } from '@/features/new-project/UploadStatus'
 import { cn } from '@/lib/utils'
 
 /**
@@ -25,6 +26,7 @@ export function Sidebar({
           <NavLink
             key={path}
             to={path}
+            end={path === '/'}
             onClick={onNavigate}
             title={compact ? label : undefined}
             className={({ isActive }) =>
@@ -40,6 +42,7 @@ export function Sidebar({
           </NavLink>
         ))}
       </nav>
+      <UploadStatus compact={compact} onNavigate={onNavigate} />
     </div>
   )
 }

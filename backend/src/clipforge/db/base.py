@@ -1,8 +1,9 @@
 """The base class for all tables."""
 
+from enum import StrEnum
 from typing import Any, ClassVar
 
-from sqlalchemy import JSON, MetaData
+from sqlalchemy import JSON, CheckConstraint, MetaData
 from sqlalchemy.orm import DeclarativeBase
 
 # Fixed names for keys and checks. Without them each database invents its own,
@@ -19,3 +20,9 @@ NAMING_CONVENTION = {
 class Base(DeclarativeBase):
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
     type_annotation_map: ClassVar[dict[Any, Any]] = {dict[str, Any]: JSON}
+
+
+def one_of(column: str, values: type[StrEnum]) -> CheckConstraint:
+    """A rule in the database itself: the column holds only these values."""
+    allowed = ", ".join(repr(str(value)) for value in values)
+    return CheckConstraint(f"{column} IN ({allowed})", name=f"{column}_valid")

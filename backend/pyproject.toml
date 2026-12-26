@@ -15,6 +15,9 @@ dependencies = [
     "sqlalchemy>=2.1,<2.2",
     "uvicorn>=0.58,<0.59",
     "watchfiles>=1,<2",
+    # YouTube changes often, so this one has no upper limit. The "deno" part is a
+    # small JavaScript program that YouTube links need.
+    "yt-dlp[default,deno]>=2026.12.12",
 ]
 
 [project.optional-dependencies]
@@ -59,7 +62,7 @@ select = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "S105", "S106", "S603", "S607"]
+"tests/**" = ["S101", "S105", "S106", "S603", "S607", "S608"]
 
 [tool.mypy]
 python_version = "3.11"
@@ -68,7 +71,7 @@ packages = ["clipforge"]
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["celery.*", "kombu.*"]
+module = ["celery.*", "kombu.*", "yt_dlp.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

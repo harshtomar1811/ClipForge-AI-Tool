@@ -21,7 +21,7 @@ from typing import Any
 
 from sqlalchemy import CursorResult, func, select, update
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from clipforge.core.errors import ConflictError, NotFoundError
 from clipforge.db.models import Job, JobQueue, JobStatus
@@ -71,6 +71,7 @@ def create_job(
     params: dict[str, Any],
     stage_key: str,
     max_attempts: int,
+    project_id: uuid.UUID | None = None,
 ) -> tuple[Job, bool]:
     """Create a job, or return the existing one that does the same work.
 
@@ -80,6 +81,7 @@ def create_job(
     if existing := session.scalar(same_work):
         return existing, False
     job = Job(
+        project_id=project_id,
         stage=stage,
         queue=queue,
         params=params,
@@ -104,13 +106,26 @@ def get_job(session: Session, job_id: uuid.UUID) -> Job:
 
 
 def list_jobs(
-    session: Session, *, limit: int, offset: int, stage: str | None = None
+    session: Session,
+    *,
+    limit: int,
+    offset: int,
+    stage: str | None = None,
+    statuses: Sequence[JobStatus] = (),
+    only_projects: bool = False,
 ) -> tuple[Sequence[Job], int]:
     """The newest jobs first, and how many match in total."""
-    conditions = [Job.stage == stage] if stage else []
+    conditions: list[Any] = []
+    if stage:
+        conditions.append(Job.stage == stage)
+    if statuses:
+        conditions.append(Job.status.in_(statuses))
+    if only_projects:
+        conditions.append(Job.project_id.is_not(None))
     total = session.scalar(select(func.count()).select_from(Job).where(*conditions)) or 0
     jobs = session.scalars(
         select(Job)
+        .options(joinedload(Job.project))
         .where(*conditions)
         .order_by(Job.created_at.desc(), Job.id)
         .limit(limit)
@@ -146,6 +161,42 @@ def request_cancel(session: Session, job_id: uuid.UUID) -> Job:
                 raise ConflictError(
                     "This job has already finished.", details={"status": job.status}
                 )
+    return get_job(session, job_id)
+
+
+def restart_job(session: Session, job_id: uuid.UUID, *, extra_attempts: int) -> bool:
+    """Put a job that has ended back in line. Returns False if it has not ended.
+
+    The attempt number keeps counting up. It must never repeat, because it is what
+    locks out a worker that still holds an old attempt.
+    """
+    return _update(
+        session,
+        Job.id == job_id,
+        Job.status.in_(FINISHED),
+        status=JobStatus.PENDING,
+        progress=0.0,
+        message="Waiting for a worker",
+        max_attempts=Job.attempt + extra_attempts,
+        cancel_requested=False,
+        retry_at=None,
+        result=None,
+        error_code=None,
+        error_message=None,
+        started_at=None,
+        finished_at=None,
+    )
+
+
+def retry_job(session: Session, job_id: uuid.UUID, *, extra_attempts: int) -> Job:
+    """Run a failed or cancelled job again."""
+    job = get_job(session, job_id)
+    if job.status not in (JobStatus.FAILED, JobStatus.CANCELLED) or not restart_job(
+        session, job_id, extra_attempts=extra_attempts
+    ):
+        raise ConflictError(
+            "Only failed or cancelled jobs can be tried again.", details={"status": job.status}
+        )
     return get_job(session, job_id)
 
 
@@ -199,7 +250,7 @@ def _owned_by(claim: ClaimedJob) -> tuple[Any, ...]:
 
 
 class JobLostError(Exception):
-    """Another worker owns this job now, so this one must stop."""
+    """This job was deleted, or another worker took it over, so this one must stop."""
 
 
 def beat(
@@ -356,6 +407,11 @@ def postpone(session: Session, job_id: uuid.UUID, seconds: float) -> None:
         Job.status == JobStatus.PENDING,
         retry_at=utc_now() + timedelta(seconds=seconds),
     )
+
+
+def active_job_ids(session: Session) -> set[uuid.UUID]:
+    active = (JobStatus.PENDING, JobStatus.PROCESSING)
+    return set(session.scalars(select(Job.id).where(Job.status.in_(active))))
 
 
 def waiting_jobs(session: Session, queue: JobQueue) -> Sequence[uuid.UUID]:

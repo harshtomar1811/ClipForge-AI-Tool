@@ -1,15 +1,23 @@
-import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
+import { createBrowserRouter, type RouteObject } from 'react-router'
 
 import { AppLayout } from '@/app/AppLayout'
 import { NotFoundPage } from '@/app/NotFoundPage'
+import { DashboardPage } from '@/features/dashboard/DashboardPage'
+import { NewProjectPage } from '@/features/new-project/NewProjectPage'
+import { ProjectPage } from '@/features/projects/ProjectPage'
+import { ProjectsPage } from '@/features/projects/ProjectsPage'
+import { QueuePage } from '@/features/queue/QueuePage'
 import { SystemPage } from '@/features/system/SystemPage'
 
 export const routes: RouteObject[] = [
   {
     element: <AppLayout />,
     children: [
-      // The dashboard takes this place in Task 2.
-      { path: '/', element: <Navigate to="/system" replace /> },
+      { path: '/', element: <DashboardPage /> },
+      { path: '/new', element: <NewProjectPage /> },
+      { path: '/projects', element: <ProjectsPage /> },
+      { path: '/projects/:projectId', element: <ProjectPage /> },
+      { path: '/queue', element: <QueuePage /> },
       { path: '/system', element: <SystemPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],

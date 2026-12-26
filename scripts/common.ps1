@@ -74,3 +74,30 @@ $DataDir = Get-Setting 'CLIPFORGE_DATA_DIR' (Join-Path "$env:SystemDrive\" 'Clip
 # several gigabytes once the AI libraries arrive in Task 3.
 $env:UV_PROJECT_ENVIRONMENT = Join-Path $DataDir 'venv'
 $PythonExe = Join-Path $DataDir 'venv\Scripts\python.exe'
+
+# Setup remembers which package lists it installed. Start compares them, so a
+# missing package gives a clear message and not a Python error.
+$StampFile = Join-Path $DataDir 'installed-packages.txt'
+
+function Get-PackageStamp {
+    $hasher = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        $lists = @((Join-Path $BackendRoot 'uv.lock'), (Join-Path $FrontendRoot 'package-lock.json'))
+        $parts = foreach ($list in $lists) {
+            [BitConverter]::ToString($hasher.ComputeHash([IO.File]::ReadAllBytes($list)))
+        }
+        return $parts -join ' '
+    }
+    finally { $hasher.Dispose() }
+}
+
+function Save-PackageStamp { [IO.File]::WriteAllText($StampFile, (Get-PackageStamp)) }
+
+function Test-PackageStamp {
+    return (Test-Path -LiteralPath $StampFile) -and ([IO.File]::ReadAllText($StampFile) -eq (Get-PackageStamp))
+}
+
+function Assert-Ready {
+    if (-not (Test-Path -LiteralPath $PythonExe)) { throw 'ClipForge is not set up yet. Run: .\clipforge setup' }
+    if (-not (Test-PackageStamp)) { throw 'ClipForge needs new packages. Run: .\clipforge setup' }
+}

@@ -4,9 +4,11 @@ Heavy imports, such as PyTorch, belong inside a stage's run function. The API
 also reads this list, and it must start quickly.
 """
 
-from clipforge.jobs.stages import self_test
-from clipforge.jobs.stages.base import Stage, StageContext, StageError
+from clipforge.jobs.stages import download, prepare, self_test
+from clipforge.jobs.stages.base import Stage, StageContext
 
-STAGES: dict[str, Stage] = {stage.name: stage for stage in (self_test.STAGE,)}
+STAGES: dict[str, Stage] = {
+    stage.name: stage for stage in (self_test.STAGE, download.STAGE, *prepare.STAGES)
+}
 
-__all__ = ["STAGES", "Stage", "StageContext", "StageError"]
+__all__ = ["STAGES", "Stage", "StageContext"]

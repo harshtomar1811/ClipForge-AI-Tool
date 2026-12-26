@@ -19,22 +19,29 @@ import signal
 import sys
 import threading
 import time
+import uuid
+from pathlib import Path
 from typing import Any, TextIO
 
 import psutil
 
-from clipforge.core.config import get_settings
+from clipforge.core.config import Settings, get_settings
 from clipforge.core.logging import configure_child_logging, job_id_var
 from clipforge.core.processes import kill_process_tree
-from clipforge.jobs.stages import STAGES, StageError
+from clipforge.engines.errors import EngineError
+from clipforge.jobs.stages import STAGES
+from clipforge.storage.files import Storage
 
 logger = logging.getLogger(__name__)
 
 
 class ChildContext:
-    """Sends events to the worker."""
+    """What a stage gets to work with. Sends its events to the worker."""
 
-    def __init__(self, channel: TextIO) -> None:
+    def __init__(self, channel: TextIO, settings: Settings, job_id: uuid.UUID) -> None:
+        self.settings = settings
+        self.storage = Storage(settings.data_dir)
+        self.temporary_dir = self.storage.job_dir(job_id)
         self._channel = channel
         self._lock = threading.Lock()
         self._last_progress = 0.0
@@ -92,9 +99,10 @@ def main() -> int:
     # stage stops, so the stage itself ignores it.
     signal.signal(signal.SIGINT, signal.SIG_IGN)
 
-    configure_child_logging(get_settings())
+    settings = get_settings()
+    configure_child_logging(settings)
     job_id_var.set(request["job_id"])
-    context = ChildContext(channel)
+    context = ChildContext(channel, settings, uuid.UUID(request["job_id"]))
     threading.Thread(
         target=_stop_when_worker_dies,
         args=(request["worker_pid"], request["worker_started"]),
@@ -104,9 +112,12 @@ def main() -> int:
     stage = STAGES.get(request["stage"])
     try:
         if stage is None:
-            raise StageError("unknown_stage", f"There is no stage named {request['stage']!r}.")
+            raise EngineError("unknown_stage", f"There is no stage named {request['stage']!r}.")
+        # Something may be left from an attempt that crashed.
+        context.storage.remove_job_dir(uuid.UUID(request["job_id"]))
+        context.temporary_dir.mkdir(parents=True)
         result = stage.run(request["params"], context)
-    except StageError as error:
+    except EngineError as error:
         logger.warning("Stage failed: %s", error.message, extra={"code": error.code})
         context.send(
             {
@@ -114,6 +125,20 @@ def main() -> int:
                 "code": error.code,
                 "message": error.message,
                 "retryable": error.retryable,
+            }
+        )
+        return 1
+    except PermissionError as error:
+        # On Windows a file cannot be replaced while a player or virus scanner has
+        # it open. That usually ends within seconds.
+        logger.warning("A file is in use", exc_info=True)
+        name = Path(error.filename or "A file").name
+        context.send(
+            {
+                "type": "error",
+                "code": "file_in_use",
+                "message": f"{name} is open in another program.",
+                "retryable": True,
             }
         )
         return 1

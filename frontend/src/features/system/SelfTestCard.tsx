@@ -1,5 +1,5 @@
 import { PlayIcon, SquareIcon } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useState } from 'react'
 
 import {
   isActive,
@@ -10,6 +10,7 @@ import {
   type JobQueue,
 } from '@/api/jobs'
 import { ErrorNotice } from '@/components/ErrorNotice'
+import { SegmentedControl } from '@/components/SegmentedControl'
 import { JobStatusBadge } from '@/components/StatusBadge'
 import { Button } from '@/components/ui/button'
 import { Card, CardDescription, CardTitle } from '@/components/ui/card'
@@ -23,7 +24,6 @@ const WORKERS: { value: JobQueue; label: string }[] = [
 /** Sends a small real job through the queue, to prove that background work runs. */
 export function SelfTestCard() {
   const [queue, setQueue] = useState<JobQueue>('cpu')
-  const groupName = useId()
   const jobs = useSelfTests()
   const start = useStartSelfTest()
 
@@ -38,25 +38,12 @@ export function SelfTestCard() {
           </CardDescription>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <fieldset className="flex rounded-md border border-input p-1">
-            <legend className="sr-only">Which worker to test</legend>
-            {WORKERS.map(({ value, label }) => (
-              <label
-                key={value}
-                className="cursor-pointer rounded-sm px-3 py-1.5 text-sm text-muted-foreground transition-colors has-checked:bg-accent has-checked:text-accent-foreground has-focus-visible:outline-2 has-focus-visible:outline-ring"
-              >
-                <input
-                  type="radio"
-                  className="sr-only"
-                  name={groupName}
-                  value={value}
-                  checked={queue === value}
-                  onChange={() => setQueue(value)}
-                />
-                {label}
-              </label>
-            ))}
-          </fieldset>
+          <SegmentedControl
+            label="Which worker to test"
+            options={WORKERS}
+            value={queue}
+            onChange={setQueue}
+          />
           <Button onClick={() => start.mutate(queue)} disabled={start.isPending}>
             <PlayIcon />
             Run self-test

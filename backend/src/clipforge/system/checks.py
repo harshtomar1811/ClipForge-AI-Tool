@@ -6,14 +6,11 @@ check never raises an error: a broken part must not hide the others.
 
 import logging
 import platform
-import re
 import shutil
 import subprocess
 import sys
-import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from threading import Lock
 
 import psutil
 from redis.exceptions import RedisError
@@ -26,6 +23,13 @@ from clipforge.db.migrations import applied_revision, latest_revision
 from clipforge.db.models import JobQueue
 from clipforge.db.session import get_engine
 from clipforge.db.types import utc_now
+from clipforge.engines.media.encoders import (
+    CPU_ENCODER,
+    GPU_ENCODER,
+    find_encoder_problem,
+    forget_encoder_tests,
+)
+from clipforge.engines.media.tools import Tools
 from clipforge.jobs import presence
 from clipforge.schemas.system import CheckStatus, Fact, SystemCheck, SystemReport
 
@@ -137,26 +141,6 @@ def check_gpu(settings: Settings) -> SystemCheck:
     )
 
 
-def _test_encode(settings: Settings, encoder: str) -> str | None:
-    """Encode half a second of black vertical video. Returns the error, if any."""
-    source = "color=black:size=1080x1920:rate=30:duration=0.5"
-    result = run_command(
-        settings.ffmpeg_path,
-        [
-            *("-hide_banner", "-v", "error"),
-            *("-f", "lavfi", "-i", source),
-            *("-pix_fmt", "yuv420p", "-c:v", encoder),
-            *("-f", "null", "-"),
-        ],
-        timeout=30,
-    )
-    if result.exit_code == 0:
-        return None
-    lines = [line for line in result.stderr.splitlines() if line.strip()]
-    # "[h264_nvenc @ 0x5624] Cannot load nvcuda.dll" -> "Cannot load nvcuda.dll"
-    return re.sub(r"^\[[^\]]*\]\s*", "", lines[0]) if lines else f"exit code {result.exit_code}"
-
-
 def check_ffmpeg(settings: Settings) -> SystemCheck:
     """FFmpeg and ffprobe are present, and at least one encoder really works."""
     versions = {}
@@ -178,11 +162,9 @@ def check_ffmpeg(settings: Settings) -> SystemCheck:
         words = result.stdout.split(maxsplit=3)
         versions[label] = words[2] if len(words) > 2 else "unknown"
 
-    try:
-        gpu_error = _test_encode(settings, "h264_nvenc")
-        cpu_error = _test_encode(settings, "libx264")
-    except subprocess.TimeoutExpired:
-        gpu_error = cpu_error = "the test took longer than 30 seconds"
+    tools = Tools.from_settings(settings)
+    gpu_error = find_encoder_problem(tools, GPU_ENCODER)
+    cpu_error = find_encoder_problem(tools, CPU_ENCODER)
 
     status, fix = CheckStatus.OK, ""
     if gpu_error is None:
@@ -290,20 +272,10 @@ CHECKS: tuple[Check, ...] = (
     check_computer,
 )
 
-# The encoder test takes about a second, and its answer rarely changes.
-_REMEMBERED = {check_ffmpeg}
-_REMEMBER_SECONDS = 600
-_memory: dict[Check, tuple[float, SystemCheck]] = {}
-_memory_lock = Lock()
 
-
-def _run(check: Check, settings: Settings, refresh: bool) -> SystemCheck:
-    if check in _REMEMBERED and not refresh:
-        remembered = _memory.get(check)
-        if remembered and time.monotonic() - remembered[0] < _REMEMBER_SECONDS:
-            return remembered[1]
+def _run(check: Check, settings: Settings) -> SystemCheck:
     try:
-        result = check(settings)
+        return check(settings)
     except Exception:
         logger.exception("A system check failed", extra={"check": check.__name__})
         name = check.__name__.removeprefix("check_")
@@ -314,15 +286,16 @@ def _run(check: Check, settings: Settings, refresh: bool) -> SystemCheck:
             summary="This check failed unexpectedly.",
             fix="The log file api.jsonl in the data folder has the details.",
         )
-    if check in _REMEMBERED:
-        with _memory_lock:
-            _memory[check] = (time.monotonic(), result)
-    return result
 
 
 def build_report(settings: Settings, *, refresh: bool = False) -> SystemReport:
-    """Run all checks at the same time and combine them."""
+    """Run all checks at the same time and combine them.
+
+    The encoder test is remembered for ten minutes. `refresh` repeats it.
+    """
+    if refresh:
+        forget_encoder_tests()
     with ThreadPoolExecutor(max_workers=len(CHECKS)) as pool:
-        checks = list(pool.map(lambda check: _run(check, settings, refresh), CHECKS))
+        checks = list(pool.map(lambda check: _run(check, settings), CHECKS))
     worst = next(status for status in _WORST_FIRST if any(c.status == status for c in checks))
     return SystemReport(status=worst, version=__version__, checked_at=utc_now(), checks=checks)

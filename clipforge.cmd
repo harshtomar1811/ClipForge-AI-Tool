@@ -18,10 +18,11 @@ exit /b %ERRORLEVEL%
 :help
 echo Usage: .\clipforge COMMAND
 echo.
-echo   check    Look at this computer and list missing programs
-echo   setup    Install packages and prepare the data folder (run once, and after updates)
-echo   start    Start everything and open the page
-echo   test     Run all tests
-echo   types    Update the TypeScript types after an API change
-echo   run      Run one backend tool, for example: .\clipforge run alembic history
+echo   check         Look at this computer and list missing programs
+echo   setup         Install packages and prepare the data folder (run once, and after updates)
+echo   start         Start everything and open the page
+echo   test          Run all tests
+echo   types         Update the TypeScript types after an API change
+echo   update-links  Get the newest downloader when YouTube links stop working
+echo   run           Run one backend tool, for example: .\clipforge run alembic history
 exit /b 1

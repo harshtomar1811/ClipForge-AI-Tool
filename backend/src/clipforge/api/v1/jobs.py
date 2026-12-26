@@ -1,4 +1,4 @@
-"""Background jobs: start a self-test, watch jobs, cancel them."""
+"""Background jobs: watch them, cancel them, try them again, start a self-test."""
 
 import uuid
 from http import HTTPStatus
@@ -8,9 +8,11 @@ from fastapi import APIRouter, Query
 
 from clipforge.api.deps import SessionDep, SettingsDep
 from clipforge.core.errors import QueueUnavailableError
-from clipforge.jobs.dispatch import dispatch
+from clipforge.db.models import JobStatus
+from clipforge.jobs.dispatch import dispatch, dispatch_all
 from clipforge.schemas.job import JobList, JobRead, SelfTestRequest
 from clipforge.services import jobs as job_service
+from clipforge.services.views import read_job
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
@@ -39,7 +41,7 @@ def start_self_test(
             job_service.mark_not_queued(session, job.id, error.message)
             session.commit()
             raise
-    return JobRead.model_validate(job)
+    return read_job(job)
 
 
 @router.get("", summary="List jobs, newest first")
@@ -48,14 +50,25 @@ def list_jobs(
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0,
     stage: Annotated[str | None, Query(max_length=64, description="Only this kind of job.")] = None,
+    status: Annotated[
+        list[JobStatus] | None, Query(description="Only jobs in these states.")
+    ] = None,
+    only_projects: Annotated[bool, Query(description="Leave out self-tests.")] = False,
 ) -> JobList:
-    jobs, total = job_service.list_jobs(session, limit=limit, offset=offset, stage=stage)
-    return JobList(items=[JobRead.model_validate(job) for job in jobs], total=total)
+    jobs, total = job_service.list_jobs(
+        session,
+        limit=limit,
+        offset=offset,
+        stage=stage,
+        statuses=status or (),
+        only_projects=only_projects,
+    )
+    return JobList(items=[read_job(job) for job in jobs], total=total)
 
 
 @router.get("/{job_id}", summary="Read one job")
-def read_job(job_id: uuid.UUID, session: SessionDep) -> JobRead:
-    return JobRead.model_validate(job_service.get_job(session, job_id))
+def get_job(job_id: uuid.UUID, session: SessionDep) -> JobRead:
+    return read_job(job_service.get_job(session, job_id))
 
 
 @router.post("/{job_id}/cancel", summary="Cancel a job")
@@ -63,4 +76,12 @@ def cancel_job(job_id: uuid.UUID, session: SessionDep) -> JobRead:
     """A waiting job stops at once. A running one stops within a few seconds."""
     job = job_service.request_cancel(session, job_id)
     session.commit()
-    return JobRead.model_validate(job)
+    return read_job(job)
+
+
+@router.post("/{job_id}/retry", summary="Try a failed or cancelled job again")
+def retry_job(job_id: uuid.UUID, session: SessionDep, settings: SettingsDep) -> JobRead:
+    job = job_service.retry_job(session, job_id, extra_attempts=settings.job_max_attempts)
+    session.commit()
+    dispatch_all([job])
+    return read_job(job)

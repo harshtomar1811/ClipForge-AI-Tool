@@ -29,6 +29,18 @@ export function useSelfTests() {
   })
 }
 
+/** The steps of all projects in the given states, newest first. */
+export function useProjectJobs(statuses: Job['status'][]) {
+  const query = new URLSearchParams({ only_projects: 'true', limit: '50' })
+  for (const status of statuses) query.append('status', status)
+  return useQuery({
+    queryKey: [...jobsKey, 'projects', ...statuses],
+    queryFn: ({ signal }) => request<JobList>(`/jobs?${query}`, { signal }),
+    // Never stops asking: a new step can start at any time.
+    refetchInterval: (state) => pollingInterval(state.state.data?.items) || 3_000,
+  })
+}
+
 export function useStartSelfTest() {
   const client = useQueryClient()
   return useMutation({
@@ -43,6 +55,14 @@ export function useCancelJob() {
   const client = useQueryClient()
   return useMutation({
     mutationFn: (jobId: string) => request<Job>(`/jobs/${jobId}/cancel`, { method: 'POST' }),
+    onSettled: () => client.invalidateQueries({ queryKey: jobsKey }),
+  })
+}
+
+export function useRetryJob() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (jobId: string) => request<Job>(`/jobs/${jobId}/retry`, { method: 'POST' }),
     onSettled: () => client.invalidateQueries({ queryKey: jobsKey }),
   })
 }

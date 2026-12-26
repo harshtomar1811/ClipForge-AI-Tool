@@ -9,9 +9,11 @@ import { fakeApi, healthyReport, makeJob, renderApp } from './helpers'
 const list = (...items: Job[]) => ({ body: { items, total: items.length } })
 
 describe('navigation', () => {
-  it('opens the status page from the start address', async () => {
+  it('opens the status page from the menu', async () => {
     fakeApi({ 'GET /system': () => ({ body: healthyReport }), 'GET /jobs': () => list() })
-    const router = renderApp('/')
+    const router = renderApp('/nothing-here')
+    const [link] = await screen.findAllByRole('link', { name: 'System status' })
+    await userEvent.click(link!)
     expect(await screen.findByRole('heading', { name: 'System status' })).toBeVisible()
     expect(router.state.location.pathname).toBe('/system')
   })

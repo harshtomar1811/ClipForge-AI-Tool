@@ -19,8 +19,11 @@ from clipforge.core.config import Settings
 from clipforge.core.logging import job_id_var, relay_child_line
 from clipforge.core.processes import NO_WINDOW, kill_process_tree
 from clipforge.db.session import session_scope
+from clipforge.jobs.dispatch import dispatch_all
 from clipforge.services import jobs as job_service
 from clipforge.services.jobs import ClaimedJob, JobLostError
+from clipforge.services.pipeline import Pipeline
+from clipforge.storage.files import Storage
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +38,7 @@ class Supervisor:
 
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
+        self.storage = Storage(settings.data_dir)
 
     def run(self, job_id: uuid.UUID) -> None:
         with session_scope() as session:
@@ -51,10 +55,12 @@ class Supervisor:
         try:
             self._watch(claim, process)
         except JobLostError:
-            logger.warning("Another worker owns this job now")
+            logger.warning("This job was deleted, or another worker took it over")
         finally:
             kill_process_tree(process.pid)
             process.wait()
+            # Unfinished files disappear with the job, whatever its end was.
+            self.storage.remove_job_dir(claim.id)
             job_id_var.reset(token)
 
     def _start_child(self, claim: ClaimedJob) -> subprocess.Popen[str]:
@@ -146,26 +152,45 @@ class Supervisor:
         exit_code: int,
         last_lines: list[str],
     ) -> None:
+        if outcome is not None and outcome["type"] == "result":
+            self._save_result(claim, outcome["data"])
+        elif outcome is not None:
+            self._save_failure(
+                claim, outcome["code"], outcome["message"], retryable=bool(outcome["retryable"])
+            )
+        else:
+            # No result and no error means the process was killed or crashed, for
+            # example because memory ran out. Another try may work.
+            logger.error("Stage crashed", extra={"exit_code": exit_code, "output": last_lines})
+            self._save_failure(
+                claim,
+                "stage_crashed",
+                f"The stage stopped suddenly (exit code {exit_code}).",
+                retryable=True,
+            )
+
+    def _save_result(self, claim: ClaimedJob, result: dict[str, Any]) -> None:
+        """Save the result and create the next jobs, both or neither."""
+        pipeline = Pipeline(self.settings)
+        try:
+            with session_scope() as session:
+                if not job_service.complete_job(session, claim, result):
+                    logger.warning("The result came too late and was ignored")
+                    return
+                next_jobs = pipeline.finish_step(session, claim.id, claim.stage, result)
+        except OperationalError:
+            raise  # The database is busy. The job is rescued and runs again.
+        except Exception:
+            logger.exception("The result could not be saved")
+            self._save_failure(
+                claim, "bad_result", "The result of this step was not usable.", retryable=False
+            )
+            return
+        logger.info("Job finished", extra={"next": [job.stage for job in next_jobs]})
+        dispatch_all(next_jobs)
+
+    def _save_failure(self, claim: ClaimedJob, code: str, message: str, *, retryable: bool) -> None:
         with session_scope() as session:
-            if outcome is not None and outcome["type"] == "result":
-                job_service.complete_job(session, claim, outcome["data"])
-                logger.info("Job finished")
-                return
-            if outcome is not None:
-                code, message, retryable = (
-                    outcome["code"],
-                    outcome["message"],
-                    bool(outcome["retryable"]),
-                )
-            else:
-                # No result and no error means the process was killed or crashed,
-                # for example because memory ran out. Another try may work.
-                code, message, retryable = (
-                    "stage_crashed",
-                    f"The stage stopped suddenly (exit code {exit_code}).",
-                    True,
-                )
-                logger.error("Stage crashed", extra={"exit_code": exit_code, "output": last_lines})
             again = job_service.fail_job(
                 session,
                 claim,
