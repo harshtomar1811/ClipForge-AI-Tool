@@ -1,5 +1,6 @@
 import { ApiError, toApiError } from '@/api/client'
 import type { ProjectDetail } from '@/api/projects'
+import type { TranscriptRequest } from '@/api/transcripts'
 
 /**
  * Sends a video file and reports progress.
@@ -11,11 +12,16 @@ export function uploadVideo(
   file: File,
   options: {
     allowDuplicate: boolean
+    speech: TranscriptRequest
     signal: AbortSignal
     onProgress: (sentBytes: number) => void
   },
 ): Promise<ProjectDetail> {
   const query = new URLSearchParams({ file_name: file.name })
+  query.set('language', options.speech.language)
+  if (options.speech.speaker_count) {
+    query.set('speaker_count', String(options.speech.speaker_count))
+  }
   if (options.allowDuplicate) query.set('allow_duplicate', 'true')
 
   return new Promise((resolve, reject) => {

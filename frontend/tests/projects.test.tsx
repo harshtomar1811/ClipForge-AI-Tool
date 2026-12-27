@@ -168,6 +168,8 @@ describe('pasting a link', () => {
         max_height: 1080,
         rights_confirmed: true,
         allow_duplicate: false,
+        language: 'auto',
+        speaker_count: null,
       },
     ])
   })

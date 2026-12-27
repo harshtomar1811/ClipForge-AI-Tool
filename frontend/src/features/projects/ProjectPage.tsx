@@ -1,4 +1,11 @@
-import { DownloadIcon, FilmIcon, RotateCcwIcon, SquareIcon, Trash2Icon } from 'lucide-react'
+import {
+  DownloadIcon,
+  FilmIcon,
+  RotateCcwIcon,
+  SquareIcon,
+  TextIcon,
+  Trash2Icon,
+} from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router'
 
 import {
@@ -19,7 +26,9 @@ import { Button } from '@/components/ui/button'
 import { Card, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
+import { VideoPlayer } from '@/components/VideoPlayer'
 import { ProjectTitle } from '@/features/projects/ProjectTitle'
+import { TranscribeDialog } from '@/features/transcript/TranscribeDialog'
 import { formatBytes, formatDate, formatDuration } from '@/lib/format'
 
 export function ProjectPage() {
@@ -66,6 +75,14 @@ function ProjectView({ project, loadError }: { project: ProjectDetail; loadError
           </div>
         </div>
         <div className="flex flex-wrap gap-3">
+          {project.has_transcript && (
+            <Button asChild>
+              <Link to={`/projects/${project.id}/transcript`}>
+                <TextIcon />
+                Open transcript
+              </Link>
+            </Button>
+          )}
           {project.status === 'processing' ? (
             <Button
               variant="outline"
@@ -106,7 +123,10 @@ function ProjectView({ project, loadError }: { project: ProjectDetail; loadError
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <Player project={project} />
-        <Steps steps={project.steps} />
+        <div className="space-y-6">
+          <Steps steps={project.steps} />
+          {project.language === null && <OldProject project={project} />}
+        </div>
       </div>
       <div className="grid items-start gap-6 md:grid-cols-2">
         <Facts project={project} />
@@ -120,18 +140,7 @@ function Player({ project }: { project: ProjectDetail }) {
   const poster = project.thumbnail_id ? mediaUrl(project.thumbnail_id) : undefined
   if (project.preview_id) {
     return (
-      // Subtitles arrive with the transcript.
-      // oxlint-disable-next-line jsx-a11y/media-has-caption
-      <video
-        key={project.preview_id}
-        aria-label={`Preview of ${project.title}`}
-        controls
-        playsInline
-        preload="metadata"
-        poster={poster}
-        src={mediaUrl(project.preview_id)}
-        className="aspect-video max-h-[70dvh] w-full rounded-xl border bg-black"
-      />
+      <VideoPlayer project={project} previewId={project.preview_id} className="max-h-[70dvh]" />
     )
   }
   return (
@@ -176,6 +185,24 @@ function Steps({ steps }: { steps: ProjectStep[] }) {
   )
 }
 
+/** Projects from before the first speech model have no transcript. */
+function OldProject({ project }: { project: ProjectDetail }) {
+  return (
+    <Card aria-label="Transcript" className="space-y-4">
+      <CardTitle>Transcript</CardTitle>
+      <p className="text-sm text-muted-foreground">
+        ClipForge can write down every word of this video.
+      </p>
+      <TranscribeDialog project={project}>
+        <Button>
+          <TextIcon />
+          Make the transcript
+        </Button>
+      </TranscribeDialog>
+    </Card>
+  )
+}
+
 function Facts({ project }: { project: ProjectDetail }) {
   const source = project.assets.find((asset) => asset.kind === 'source')
   const details = (source?.details ?? {}) as {
@@ -211,7 +238,7 @@ function Facts({ project }: { project: ProjectDetail }) {
 }
 
 // In the order in which they are made.
-const FILE_NAMES: Record<Asset['kind'], string> = {
+const FILE_NAMES: Partial<Record<Asset['kind'], string>> = {
   source: 'Original video',
   steady: 'Copy with an even frame rate',
   audio: 'Sound for the transcript',
@@ -221,8 +248,11 @@ const FILE_NAMES: Record<Asset['kind'], string> = {
 
 function Files({ assets }: { assets: Asset[] }) {
   const kinds = Object.keys(FILE_NAMES)
-  const sorted = assets.toSorted((a, b) => kinds.indexOf(a.kind) - kinds.indexOf(b.kind))
-  const total = assets.reduce((sum, asset) => sum + asset.size_bytes, 0)
+  // The data files of the transcript are left out. Its page has better exports.
+  const sorted = assets
+    .filter((asset) => FILE_NAMES[asset.kind])
+    .toSorted((a, b) => kinds.indexOf(a.kind) - kinds.indexOf(b.kind))
+  const total = sorted.reduce((sum, asset) => sum + asset.size_bytes, 0)
   return (
     <Card aria-label="Files" className="space-y-4">
       <div className="flex items-center justify-between gap-4">

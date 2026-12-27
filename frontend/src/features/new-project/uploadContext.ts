@@ -1,6 +1,7 @@
 import { createContext, use } from 'react'
 
 import type { ApiError } from '@/api/client'
+import type { TranscriptRequest } from '@/api/transcripts'
 
 export type UploadState =
   | { status: 'idle' }
@@ -9,9 +10,11 @@ export type UploadState =
   | { status: 'done'; file: File; projectId: string }
   | { status: 'failed'; file: File; error: ApiError }
 
+export type UploadOptions = { speech: TranscriptRequest; allowDuplicate?: boolean }
+
 type UploadContextValue = {
   upload: UploadState
-  start: (file: File, options?: { allowDuplicate?: boolean }) => void
+  start: (file: File, options: UploadOptions) => void
   cancel: () => void
   dismiss: () => void
 }

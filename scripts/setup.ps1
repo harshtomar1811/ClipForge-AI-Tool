@@ -17,7 +17,7 @@ New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
 Write-Good $DataDir
 
 Write-Title '3 of 6: Python 3.11 and backend packages'
-Invoke-Program 'uv' @('sync', '--locked', '--python', '3.11') $BackendRoot
+Sync-Python
 Write-Good "Installed in $env:UV_PROJECT_ENVIRONMENT"
 
 Write-Title '4 of 6: Web packages'
@@ -39,4 +39,6 @@ if ((Test-Program 'git') -and (Test-Path -LiteralPath (Join-Path $RepoRoot '.git
 else { Write-Note 'This folder is not a Git repository yet. Run "git init", then setup again.' }
 
 Write-Host ''
-Write-Host 'Setup finished. Next: .\clipforge start' -ForegroundColor Green
+Write-Host 'Setup finished.' -ForegroundColor Green
+if (Test-Path -LiteralPath (Join-Path $DataDir 'models\turbo\model.json')) { Write-Host 'Next: .\clipforge start' }
+else { Write-Host 'Next: .\clipforge models downloads the speech models, about 10 GB. Then: .\clipforge start' }

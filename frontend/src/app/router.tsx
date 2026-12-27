@@ -7,6 +7,7 @@ import { NewProjectPage } from '@/features/new-project/NewProjectPage'
 import { ProjectPage } from '@/features/projects/ProjectPage'
 import { ProjectsPage } from '@/features/projects/ProjectsPage'
 import { QueuePage } from '@/features/queue/QueuePage'
+import { TranscriptPage } from '@/features/transcript/TranscriptPage'
 import { SystemPage } from '@/features/system/SystemPage'
 
 export const routes: RouteObject[] = [
@@ -17,6 +18,7 @@ export const routes: RouteObject[] = [
       { path: '/new', element: <NewProjectPage /> },
       { path: '/projects', element: <ProjectsPage /> },
       { path: '/projects/:projectId', element: <ProjectPage /> },
+      { path: '/projects/:projectId/transcript', element: <TranscriptPage /> },
       { path: '/queue', element: <QueuePage /> },
       { path: '/system', element: <SystemPage /> },
       { path: '*', element: <NotFoundPage /> },

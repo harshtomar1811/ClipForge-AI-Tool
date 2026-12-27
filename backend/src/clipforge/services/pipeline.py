@@ -3,17 +3,19 @@
 The order is not written down as a fixed list. Each step says what it needs, and
 a step may start as soon as those files exist:
 
-    download -> steady -> audio
+    download -> steady -> audio -> transcribe -> transcript
+         |          |         \\---> speakers ---/
          |          \\--> preview
          \\-> thumbnail
 
 `download` only happens for links, and `steady` only for videos with an uneven
-frame rate. A step whose result already exists is skipped.
+frame rate. `speakers` needs a model that you install with an access key, and is
+left out without it. A step whose result already exists is skipped.
 """
 
 import logging
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -33,17 +35,25 @@ from clipforge.db.models import (
 from clipforge.engines.media.encoders import gpu_encoding_works
 from clipforge.engines.media.tools import Tools
 from clipforge.engines.media.youtube import find_video_id
+from clipforge.engines.speech.models import SPEAKER_MODEL, ModelStore
+from clipforge.engines.speech.types import Language, TranscriptFile
 from clipforge.schemas.media import AssetResult, SourceFacts
 from clipforge.services import jobs as job_service
+from clipforge.services.transcripts import save_transcript
 from clipforge.storage.files import Storage
 
 logger = logging.getLogger(__name__)
 
 Assets = dict[AssetKind, MediaAsset]
 
-# Raise this number after changing how files are made. Old results then no longer
-# match, and "prepare again" replaces them.
-RECIPE = 1
+
+@dataclass(frozen=True, slots=True)
+class Situation:
+    """Everything that decides which steps a project needs."""
+
+    project: Project
+    assets: Assets
+    has_speaker_model: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,26 +65,49 @@ class Step:
     makes: AssetKind
     file_name: str
     # Does this project need the step at all? None means: not known yet.
-    applies: Callable[[Project, Assets], bool | None]
-    # Which file does the step read? None means: it does not exist yet.
-    reads: Callable[[Assets], MediaAsset | None]
+    applies: Callable[[Situation], bool | None]
+    # Which files does the step read? None means: something does not exist yet.
+    reads: Callable[[Situation], Sequence[MediaAsset] | None]
+    # Raise this number after changing how the file is made. Old results then no longer
+    # match, and "Make again" replaces them.
+    recipe: int = 1
     # Large encodes use the graphics card when it can encode.
     encodes_video: bool = False
+    # Speech models always wait for their turn on the graphics card, also when they
+    # run on the processor: two at once would need too much memory.
+    runs_ai_model: bool = False
 
 
-def _is_uneven(assets: Assets) -> bool | None:
-    source = assets.get(AssetKind.SOURCE)
+def _is_uneven(now: Situation) -> bool | None:
+    source = now.assets.get(AssetKind.SOURCE)
     return bool(source.details["variable_frame_rate"]) if source else None
 
 
-def _working_video(assets: Assets) -> MediaAsset | None:
+def _wants_transcript(now: Situation) -> bool:
+    return now.project.language is not None
+
+
+def _wants_speakers(now: Situation) -> bool:
+    return _wants_transcript(now) and now.project.speaker_count != 1 and now.has_speaker_model
+
+
+def _files(now: Situation, *kinds: AssetKind) -> list[MediaAsset] | None:
+    found = [now.assets[kind] for kind in kinds if kind in now.assets]
+    return found if len(found) == len(kinds) else None
+
+
+def _working_video(now: Situation) -> list[MediaAsset] | None:
     """The video that all later steps read: the steady copy if one is needed."""
-    if _is_uneven(assets):
-        return assets.get(AssetKind.STEADY)
-    return assets.get(AssetKind.SOURCE)
+    return _files(now, AssetKind.STEADY if _is_uneven(now) else AssetKind.SOURCE)
 
 
-def _always(_: Project, __: Assets) -> bool:
+def _words_and_speakers(now: Situation) -> list[MediaAsset] | None:
+    if _wants_speakers(now):
+        return _files(now, AssetKind.WORDS, AssetKind.SPEAKERS)
+    return _files(now, AssetKind.WORDS)
+
+
+def _always(_: Situation) -> bool:
     return True
 
 
@@ -84,7 +117,7 @@ STEPS = (
         label="Download the video",
         makes=AssetKind.SOURCE,
         file_name="",
-        applies=lambda project, _: project.source_type == SourceType.YOUTUBE,
+        applies=lambda now: now.project.source_type == SourceType.YOUTUBE,
         reads=lambda _: None,
     ),
     Step(
@@ -93,15 +126,15 @@ STEPS = (
         makes=AssetKind.THUMBNAIL,
         file_name="thumbnail.jpg",
         applies=_always,
-        reads=lambda assets: assets.get(AssetKind.SOURCE),
+        reads=lambda now: _files(now, AssetKind.SOURCE),
     ),
     Step(
         stage="steady",
         label="Even out the frame rate",
         makes=AssetKind.STEADY,
         file_name="steady.mp4",
-        applies=lambda _, assets: _is_uneven(assets),
-        reads=lambda assets: assets.get(AssetKind.SOURCE),
+        applies=_is_uneven,
+        reads=lambda now: _files(now, AssetKind.SOURCE),
         encodes_video=True,
     ),
     Step(
@@ -121,9 +154,43 @@ STEPS = (
         reads=_working_video,
         encodes_video=True,
     ),
+    Step(
+        stage="transcribe",
+        label="Write down the words",
+        makes=AssetKind.WORDS,
+        file_name="words.json",
+        applies=_wants_transcript,
+        reads=lambda now: _files(now, AssetKind.AUDIO),
+        recipe=2,  # 1 gave wrong times to words when two clips touched.
+        runs_ai_model=True,
+    ),
+    Step(
+        stage="speakers",
+        label="Tell the speakers apart",
+        makes=AssetKind.SPEAKERS,
+        file_name="speakers.json",
+        applies=_wants_speakers,
+        reads=lambda now: _files(now, AssetKind.AUDIO),
+        runs_ai_model=True,
+    ),
+    Step(
+        stage="transcript",
+        label="Build the transcript",
+        makes=AssetKind.TRANSCRIPT,
+        file_name="transcript.json",
+        applies=_wants_transcript,
+        reads=_words_and_speakers,
+    ),
 )
 
+SPEECH_STAGES = ("transcribe", "speakers", "transcript")
+
 LABELS = {step.stage: step.label for step in STEPS} | {"self_test": "Self-test"}
+
+
+def look_at(settings: Settings, project: Project, assets: Assets) -> Situation:
+    store = ModelStore(settings.model_dir)
+    return Situation(project, assets, store.is_installed(SPEAKER_MODEL.name))
 
 
 class Pipeline:
@@ -140,12 +207,12 @@ class Pipeline:
         With `again`, failed and cancelled steps get another chance, and finished
         steps are repeated if their file has disappeared.
         """
-        assets = load_assets(session, project)
+        now = look_at(self.settings, project, load_assets(session, project))
         started = []
         for step in STEPS:
-            if not step.applies(project, assets):
+            if not step.applies(now):
                 continue
-            params = self._params(step, project, assets)
+            params = self.params(step, now)
             if params is None:
                 continue  # Its input does not exist yet.
             job, is_new = job_service.create_job(
@@ -157,7 +224,7 @@ class Pipeline:
                 max_attempts=self.settings.job_max_attempts,
                 project_id=project.id,
             )
-            if is_new or (again and self._should_repeat(session, step, job, assets)):
+            if is_new or (again and self._should_repeat(session, step, job, now.assets)):
                 started.append(job)
         return started
 
@@ -182,27 +249,50 @@ class Pipeline:
             MediaAsset(project_id=project.id, kind=step.makes, **made.model_dump(exclude={"title"}))
         )
         session.flush()
+        if step.makes == AssetKind.TRANSCRIPT:
+            text = self.storage.absolute(made.path).read_text(encoding="utf-8")
+            save_transcript(session, project, TranscriptFile.model_validate_json(text))
         return self.advance(session, project)
 
-    def _params(self, step: Step, project: Project, assets: Assets) -> dict[str, Any] | None:
+    def params(self, step: Step, now: Situation) -> dict[str, Any] | None:
+        """What the stage gets to know. Different values mean different work."""
+        project = now.project
         if step.stage == "download":
             return {
                 "project_id": str(project.id),
                 "video_id": find_video_id(project.source_name),
                 "max_height": project.import_options.get("max_height", 1080),
             }
-        source = step.reads(assets)
-        if source is None:
+        sources = step.reads(now)
+        if sources is None:
             return None
-        return {
-            "input": source.path,
+        params: dict[str, Any] = {
+            "input": sources[0].path,
             "output": self.storage.relative(self.storage.work_path(project.id, step.file_name)),
-            "facts": SourceFacts.of(source).model_dump(),
-            "recipe": RECIPE,
+            "recipe": step.recipe,
         }
+        match step.stage:
+            case "transcribe":
+                params["language"] = project.language
+                params["models"] = {
+                    Language.ENGLISH: self.settings.english_model,
+                    Language.HINDI: self.settings.hindi_model,
+                    Language.HINGLISH: self.settings.hinglish_model,
+                }
+            case "speakers":
+                params["speaker_count"] = project.speaker_count
+            case "transcript":
+                params["speakers"] = sources[1].path if len(sources) > 1 else None
+                # New words have the same path but another ID, and need a new transcript.
+                params["made_from"] = [str(source.id) for source in sources]
+            case _:
+                params["facts"] = SourceFacts.of(sources[0]).model_dump()
+        return params
 
     def _queue(self, step: Step) -> JobQueue:
-        return JobQueue.GPU if step.encodes_video and self._encodes_on_gpu else JobQueue.CPU
+        if step.runs_ai_model or (step.encodes_video and self._encodes_on_gpu):
+            return JobQueue.GPU
+        return JobQueue.CPU
 
     def _should_repeat(self, session: Session, step: Step, job: Job, assets: Assets) -> bool:
         if job.status == JobStatus.COMPLETED:

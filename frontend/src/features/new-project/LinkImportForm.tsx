@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 
 import { useImportLink, type LinkImport } from '@/api/projects'
+import type { TranscriptRequest } from '@/api/transcripts'
 import { Button } from '@/components/ui/button'
 import { Input, Select } from '@/components/ui/input'
 import { ImportError } from '@/features/new-project/ImportError'
@@ -16,7 +17,7 @@ const QUALITIES: { value: Height; label: string }[] = [
   { value: 2160, label: '2160p (4K), very large file' },
 ]
 
-export function LinkImportForm() {
+export function LinkImportForm({ speech }: { speech: TranscriptRequest }) {
   const [url, setUrl] = useState('')
   const [height, setHeight] = useState<Height>(1080)
   const [hasRights, setHasRights] = useState(false)
@@ -31,6 +32,7 @@ export function LinkImportForm() {
         max_height: height,
         rights_confirmed: true,
         allow_duplicate: allowDuplicate,
+        ...speech,
       },
       { onSuccess: (project) => navigate(`/projects/${project.id}`) },
     )

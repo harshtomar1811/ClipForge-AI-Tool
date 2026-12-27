@@ -30,8 +30,11 @@ from clipforge.engines.media.encoders import (
     forget_encoder_tests,
 )
 from clipforge.engines.media.tools import Tools
+from clipforge.engines.speech.gpu import has_cuda_files
+from clipforge.engines.speech.types import Language
 from clipforge.jobs import presence
 from clipforge.schemas.system import CheckStatus, Fact, SystemCheck, SystemReport
+from clipforge.services.projects import speech_options
 
 logger = logging.getLogger(__name__)
 
@@ -193,6 +196,38 @@ def check_ffmpeg(settings: Settings) -> SystemCheck:
     )
 
 
+def check_speech(settings: Settings) -> SystemCheck:
+    """The speech models are downloaded, and they can use the graphics card."""
+    options = speech_options(settings)
+    names = {Language.ENGLISH: "English", Language.HINDI: "Hindi", Language.HINGLISH: "Hinglish"}
+    facts = [
+        Fact(label=title, value="Ready" if language in options.languages else "Not installed")
+        for language, title in names.items()
+    ]
+    facts.append(
+        Fact(
+            label="Telling speakers apart",
+            value="Ready" if options.can_separate_speakers else "Not installed",
+        )
+    )
+    device = "Graphics card" if settings.ai_device == "auto" and has_cuda_files() else "Processor"
+    facts.append(Fact(label="Runs on", value=device))
+
+    status, summary, fix = CheckStatus.OK, "All speech models are installed", ""
+    if not options.languages:
+        status, summary = CheckStatus.WARNING, "No speech model is installed yet"
+        fix = "Run .\\clipforge models to download them."
+    elif len(options.languages) < len(names) or not options.can_separate_speakers:
+        status, summary = CheckStatus.WARNING, "Some speech models are missing"
+        fix = "Run .\\clipforge models. It says what each missing model needs."
+    elif device == "Processor" and settings.ai_device == "auto":
+        status, summary = CheckStatus.WARNING, "Speech models run on the slow processor"
+        fix = "Run .\\clipforge setup to install the files for your graphics card."
+    return SystemCheck(
+        id="speech", title="Speech models", status=status, summary=summary, fix=fix, facts=facts
+    )
+
+
 def check_database(settings: Settings) -> SystemCheck:
     engine = get_engine()
     kind = {"sqlite": "SQLite", "postgresql": "PostgreSQL"}.get(engine.dialect.name, "Database")
@@ -266,6 +301,7 @@ Check = Callable[[Settings], SystemCheck]
 CHECKS: tuple[Check, ...] = (
     check_gpu,
     check_ffmpeg,
+    check_speech,
     check_queue,
     check_database,
     check_disk,

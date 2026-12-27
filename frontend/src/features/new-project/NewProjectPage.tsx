@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router'
 import { useSourceOptions } from '@/api/projects'
 import { PageHeader } from '@/components/PageHeader'
 import { SegmentedControl } from '@/components/SegmentedControl'
+import { DEFAULT_SPEECH, SpeechOptions } from '@/components/SpeechOptions'
 import { Card } from '@/components/ui/card'
 import { FileUpload } from '@/features/new-project/FileUpload'
 import { LinkImportForm } from '@/features/new-project/LinkImportForm'
@@ -18,6 +19,7 @@ const SOURCES: { value: Source; label: string }[] = [
 
 export function NewProjectPage() {
   const [source, setSource] = useState<Source>('file')
+  const [speech, setSpeech] = useState(DEFAULT_SPEECH)
   const options = useSourceOptions()
   const { upload, dismiss } = useUpload()
   const navigate = useNavigate()
@@ -34,6 +36,9 @@ export function NewProjectPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader title="New project" description="Every project starts with one long video." />
+      <Card aria-label="Speech" className="sm:p-6">
+        <SpeechOptions value={speech} onChange={setSpeech} />
+      </Card>
       <Card aria-label="Add a video" className="space-y-6 sm:p-6">
         {hasLinks && (
           <SegmentedControl
@@ -43,7 +48,11 @@ export function NewProjectPage() {
             onChange={setSource}
           />
         )}
-        {source === 'link' && hasLinks ? <LinkImportForm /> : <FileUpload />}
+        {source === 'link' && hasLinks ? (
+          <LinkImportForm speech={speech} />
+        ) : (
+          <FileUpload speech={speech} />
+        )}
       </Card>
     </div>
   )

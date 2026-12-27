@@ -5,6 +5,7 @@ real data folder or the .env file.
 """
 
 import os
+import shutil
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -22,8 +23,11 @@ os.environ["CLIPFORGE_REDIS_URL"] = TEST_REDIS_URL
 
 from clipforge.core import config  # noqa: E402
 from clipforge.db import migrations, session  # noqa: E402
+from clipforge.engines.speech.install import convert_model  # noqa: E402
+from clipforge.engines.speech.models import ModelStore  # noqa: E402
 from clipforge.jobs import presence  # noqa: E402
 from media import make  # noqa: E402
+from speech import mini_models  # noqa: E402
 
 TEST_POSTGRES_URL = os.environ.get(
     "CLIPFORGE_TEST_POSTGRES_URL",
@@ -50,6 +54,8 @@ def settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[config
     monkeypatch.setenv("CLIPFORGE_REDIS_URL", TEST_REDIS_URL)
     monkeypatch.setenv("CLIPFORGE_JOB_HEARTBEAT_SECONDS", "0.1")
     monkeypatch.setenv("CLIPFORGE_JOB_RETRY_DELAY_SECONDS", "0")
+    # The same result on every computer. Tests for the graphics card ask for it.
+    monkeypatch.setenv("CLIPFORGE_AI_DEVICE", "cpu")
     _clear_caches()
     yield config.get_settings()
     _clear_caches()
@@ -137,6 +143,10 @@ class Samples:
                 return make.cut_file(self("talk.mp4"), path, keep=0.5)
             case "short.mp4":
                 return make.make_video(path, seconds=0.4)
+            case "two_voices.mp4":
+                # Two free voices of the program Flite. See speech/two_voices.json.
+                sound = Path(__file__).parent / "speech" / "two_voices.ogg"
+                return make.make_video_with_sound(path, sound)
             case _:
                 return make.make_video(path)
         return path
@@ -145,3 +155,33 @@ class Samples:
 @pytest.fixture(scope="session")
 def sample(tmp_path_factory: pytest.TempPathFactory) -> Samples:
     return Samples(tmp_path_factory.mktemp("videos"))
+
+
+@pytest.fixture(scope="session")
+def _all_speech_models(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Tiny models with the same structure as the real ones. Made once per run."""
+    folder = tmp_path_factory.mktemp("models")
+    store = ModelStore(folder)
+    convert_model(mini_models.make_whisper(folder / "original"), folder / "turbo")
+    store.mark_installed("turbo", folder / "turbo", "1234567890")
+    for name in ("small", "hindi", "hinglish"):
+        shutil.copytree(folder / "turbo", folder / name)
+        store.mark_installed(name, folder / name, "1234567890")
+    mini_models.make_speakers(folder / "speakers")
+    store.mark_installed("speakers", folder / "speakers", "1234567890")
+    return folder
+
+
+@pytest.fixture
+def speech_models(settings: config.Settings, _all_speech_models: Path) -> Path:
+    """Installs the tiny models, without the slow one for speakers."""
+    target = settings.model_dir
+    for name in ("turbo", "small", "hindi", "hinglish"):
+        shutil.copytree(_all_speech_models / name, target / name)
+    return target
+
+
+@pytest.fixture
+def speaker_model(speech_models: Path, _all_speech_models: Path) -> Path:
+    shutil.copytree(_all_speech_models / "speakers", speech_models / "speakers")
+    return speech_models / "speakers"

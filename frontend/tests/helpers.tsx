@@ -68,6 +68,11 @@ export const sourceOptions: SourceOptions = {
   available_bytes: 400 * 1024 ** 3,
   extensions: ['.mp4', '.mov', '.mkv'],
   youtube_links_enabled: true,
+  speech: {
+    languages: ['en', 'hi', 'hinglish'],
+    can_detect_language: true,
+    can_separate_speakers: true,
+  },
 }
 
 export function makeProject(changes: Partial<ProjectDetail> = {}): ProjectDetail {
@@ -86,6 +91,9 @@ export function makeProject(changes: Partial<ProjectDetail> = {}): ProjectDetail
     thumbnail_id: 'picture',
     preview_id: 'preview',
     error_message: null,
+    language: 'auto',
+    speaker_count: null,
+    has_transcript: false,
     steps: [
       { stage: 'audio', label: 'Extract the sound', status: 'completed', progress: 1 },
       { stage: 'preview', label: 'Make the preview', status: 'completed', progress: 1 },

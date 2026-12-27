@@ -11,7 +11,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # backend/src/clipforge/core/config.py -> the repository root is four folders up.
@@ -45,6 +45,15 @@ class Settings(BaseSettings):
     # Pasted YouTube links. YouTube does not allow one app to download videos and
     # also upload through its API, so Task 8 will need this switched off.
     youtube_links_enabled: bool = True
+
+    # Speech. "auto" uses the graphics card and falls back to the processor.
+    ai_device: Literal["auto", "cpu"] = "auto"
+    # Which model writes which language. `.\\clipforge evaluate` compares them.
+    english_model: Literal["turbo", "large", "small"] = "turbo"
+    hindi_model: Literal["hindi", "large", "turbo"] = "hindi"
+    hinglish_model: Literal["hinglish", "hinglish-large"] = "hinglish"
+    # Only needed once, to download the model that separates speakers.
+    huggingface_token: SecretStr = SecretStr("")
 
     # Services
     database_url: str = ""
@@ -89,6 +98,10 @@ class Settings(BaseSettings):
     @property
     def temp_dir(self) -> Path:
         return self.data_dir / "tmp"
+
+    @property
+    def model_dir(self) -> Path:
+        return self.data_dir / "models"
 
     @property
     def max_upload_bytes(self) -> int:

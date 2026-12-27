@@ -23,6 +23,10 @@ class AssetKind(StrEnum):
     AUDIO = "audio"
     PREVIEW = "preview"
     THUMBNAIL = "thumbnail"
+    # Data files: recognised words, speaker turns, and the finished transcript.
+    WORDS = "words"
+    SPEAKERS = "speakers"
+    TRANSCRIPT = "transcript"
 
 
 class MediaAsset(Base):

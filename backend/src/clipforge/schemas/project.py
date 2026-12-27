@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from clipforge.db.models import JobStatus, SourceType
 from clipforge.schemas.job import JobRead
 from clipforge.schemas.media import AssetRead
+from clipforge.schemas.transcript import LanguageChoice, SpeakerCount, SpeechOptions
 
 Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 
@@ -46,6 +47,9 @@ class ProjectRead(BaseModel):
     thumbnail_id: uuid.UUID | None
     preview_id: uuid.UUID | None
     error_message: str | None
+    language: str | None = Field(description="The chosen language, or auto. Empty: none yet.")
+    speaker_count: int | None
+    has_transcript: bool
 
 
 class ProjectDetail(ProjectRead):
@@ -85,6 +89,8 @@ class LinkImport(BaseModel):
         description="You own this video, or you have permission to use it."
     )
     allow_duplicate: bool = False
+    language: LanguageChoice = "auto"
+    speaker_count: SpeakerCount = None
 
 
 class SourceOptions(BaseModel):
@@ -94,3 +100,4 @@ class SourceOptions(BaseModel):
     available_bytes: int = Field(description="Free disk space that ClipForge may use.")
     extensions: list[str]
     youtube_links_enabled: bool
+    speech: SpeechOptions

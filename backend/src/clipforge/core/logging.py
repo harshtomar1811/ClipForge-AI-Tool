@@ -28,6 +28,8 @@ _SECRET_NAMES = re.compile(
 _SECRET_TEXT = (
     # Bearer tokens in copied headers.
     (re.compile(r"(?i)\b(bearer)\s+[\w\-.~+/]+=*"), rf"\1 {HIDDEN}"),
+    # Access keys of Hugging Face.
+    (re.compile(r"\bhf_[0-9A-Za-z]{10,}"), HIDDEN),
     # user:password@host inside a connection address.
     (re.compile(r"(\w+://[^\s:/@]+):[^\s@/]+@"), rf"\1:{HIDDEN}@"),
     # code=..., access_token=... in a web address.

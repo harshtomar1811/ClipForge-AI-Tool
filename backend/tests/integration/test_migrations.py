@@ -67,6 +67,52 @@ def test_task_1_jobs_survive_the_upgrade_and_keep_their_rules(url: str) -> None:
         engine.dispose()
 
 
+def test_task_2_projects_survive_the_upgrade(url: str) -> None:
+    """Your database already holds projects with files when 0003 runs."""
+    migrations.upgrade(url, "0002")
+    engine = create_database_engine(url)
+    project, asset = "a" * 32, "b" * 32
+    date = "'2026-12-26'"
+    try:
+        with engine.begin() as connection:
+            connection.execute(
+                text(
+                    "INSERT INTO projects (id, title, source_type, source_name, import_options,"
+                    " created_at, updated_at)"
+                    f" VALUES ('{project}', 'Talk', 'upload', 'talk.mp4', '{{}}', {date}, {date})"
+                )
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO media_assets (id, project_id, kind, path, size_bytes, details,"
+                    f" created_at) VALUES ('{asset}', '{project}', 'audio', 'x', 1, '{{}}', {date})"
+                )
+            )
+        migrations.upgrade(url)
+        with engine.connect() as connection:
+            assert connection.scalar(text("SELECT kind FROM media_assets")) == "audio"
+            # No transcript was asked for, so none is made without your choice.
+            assert connection.scalar(text("SELECT language FROM projects")) is None
+        change = "UPDATE media_assets SET kind = '{}'"
+        with engine.begin() as connection:
+            connection.execute(text(change.format("words")))
+        with pytest.raises(IntegrityError), engine.begin() as connection:
+            connection.execute(text(change.format("nonsense")))
+
+        migrations.downgrade(url, "0002")
+        with engine.connect() as connection:
+            assert connection.scalar(text("SELECT title FROM projects")) == "Talk"
+        with pytest.raises(IntegrityError), engine.begin() as connection:
+            connection.execute(
+                text(
+                    "INSERT INTO media_assets (id, project_id, kind, path, size_bytes, details,"
+                    f" created_at) VALUES ('{asset}', '{project}', 'words', 'x', 1, '{{}}', {date})"
+                )
+            )
+    finally:
+        engine.dispose()
+
+
 def test_deleting_a_project_deletes_its_rows(url: str) -> None:
     migrations.upgrade(url)
     engine = create_database_engine(url)

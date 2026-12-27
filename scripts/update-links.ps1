@@ -8,7 +8,7 @@ $packages = @('yt-dlp', 'yt-dlp-ejs', 'deno') | ForEach-Object { '--upgrade-pack
 Invoke-Program 'uv' (@('lock') + $packages) $BackendRoot
 
 Write-Title 'Installing it'
-Invoke-Program 'uv' @('sync', '--locked', '--python', '3.11') $BackendRoot
+Sync-Python
 Save-PackageStamp
 
 Write-Host ''

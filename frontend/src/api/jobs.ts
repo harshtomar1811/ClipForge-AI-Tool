@@ -6,7 +6,7 @@ export type Job = Schemas['JobRead']
 export type JobQueue = Schemas['JobQueue']
 type JobList = Schemas['JobList']
 
-const jobsKey = ['jobs'] as const
+export const jobsKey = ['jobs'] as const
 
 export function isActive(job: Job) {
   return job.status === 'pending' || job.status === 'processing'

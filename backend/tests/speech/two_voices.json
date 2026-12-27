@@ -1,0 +1,26 @@
+[
+ {
+  "speaker": 0,
+  "start_ms": 1724,
+  "end_ms": 6545,
+  "text": "Welcome to the show. Today we talk about artificial intelligence on a normal laptop."
+ },
+ {
+  "speaker": 1,
+  "start_ms": 7520,
+  "end_ms": 12675,
+  "text": "That sounds great. I have a small graphics card, and I want to use it well."
+ },
+ {
+  "speaker": 0,
+  "start_ms": 13972,
+  "end_ms": 17455,
+  "text": "Then let us begin with the first question. What can it really do?"
+ },
+ {
+  "speaker": 1,
+  "start_ms": 20323,
+  "end_ms": 22925,
+  "text": "It can write down every word that we say."
+ }
+]

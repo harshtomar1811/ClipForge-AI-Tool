@@ -4,6 +4,7 @@ import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path, PurePath
+from urllib.parse import quote
 
 from sqlalchemy import ColumnElement, case, exists, func, or_, select
 from sqlalchemy.orm import Session, selectinload
@@ -17,14 +18,24 @@ from clipforge.db.models import (
     MediaAsset,
     Project,
     SourceType,
+    Transcript,
 )
 from clipforge.db.types import utc_now
 from clipforge.engines.media.inspect import VideoFacts
 from clipforge.engines.media.youtube import video_address
+from clipforge.engines.speech.models import DETECTION_MODELS, SPEAKER_MODEL, ModelStore
+from clipforge.engines.speech.types import Language
 from clipforge.schemas.project import ProjectStatus
+from clipforge.schemas.transcript import SpeechOptions
 from clipforge.services import jobs as job_service
 from clipforge.services.assets import describe_video
-from clipforge.services.pipeline import Pipeline
+from clipforge.services.pipeline import (
+    SPEECH_STAGES,
+    STEPS,
+    Pipeline,
+    load_assets,
+    look_at,
+)
 from clipforge.storage.files import Storage, move_into_place
 
 
@@ -40,6 +51,9 @@ project_status = case(
     (_has_job(JobStatus.CANCELLED), ProjectStatus.CANCELLED.value),
     else_=ProjectStatus.READY.value,
 )
+
+
+ACTIVE = (JobStatus.PENDING, JobStatus.PROCESSING)
 
 
 class DuplicateVideoError(ConflictError):
@@ -76,6 +90,8 @@ def create_from_upload(
     facts: VideoFacts,
     sha256: str,
     allow_duplicate: bool,
+    language: str = "auto",
+    speaker_count: int | None = None,
 ) -> tuple[Project, list[Job]]:
     """Turn a checked upload into a project, and create its first jobs."""
     if not allow_duplicate:
@@ -89,6 +105,8 @@ def create_from_upload(
         title=clean_title(title) or clean_title(PurePath(name).stem) or "Untitled video",
         source_type=SourceType.UPLOAD,
         source_name=clean_title(name) or "video",
+        language=language,
+        speaker_count=speaker_count,
     )
     pipeline = Pipeline(settings)
     storage = pipeline.storage
@@ -124,6 +142,8 @@ def create_from_link(
     title: str,
     max_height: int,
     allow_duplicate: bool,
+    language: str = "auto",
+    speaker_count: int | None = None,
 ) -> tuple[Project, list[Job]]:
     """Create a project whose first job downloads the video."""
     address = video_address(video_id)
@@ -138,6 +158,8 @@ def create_from_link(
         source_name=address,
         import_options={"max_height": max_height},
         rights_confirmed_at=utc_now(),
+        language=language,
+        speaker_count=speaker_count,
     )
     pipeline = Pipeline(settings)
     pipeline.storage.create_project_dirs(project.id)
@@ -152,7 +174,11 @@ def get_project(session: Session, project_id: uuid.UUID) -> tuple[Project, Proje
     row = session.execute(
         select(Project, project_status)
         .where(Project.id == project_id)
-        .options(selectinload(Project.assets), selectinload(Project.jobs))
+        .options(
+            selectinload(Project.assets),
+            selectinload(Project.jobs),
+            selectinload(Project.transcripts).load_only(Transcript.id),
+        )
         .execution_options(populate_existing=True)
     ).one_or_none()
     if row is None:
@@ -183,7 +209,11 @@ def list_projects(
     rows = session.execute(
         select(Project, project_status)
         .where(*conditions)
-        .options(selectinload(Project.assets), selectinload(Project.jobs))
+        .options(
+            selectinload(Project.assets),
+            selectinload(Project.jobs),
+            selectinload(Project.transcripts).load_only(Transcript.id),
+        )
         .order_by(Project.created_at.desc(), Project.id)
         .limit(limit)
         .offset(offset)
@@ -206,11 +236,74 @@ def prepare_again(session: Session, settings: Settings, project_id: uuid.UUID) -
     return jobs
 
 
+def request_transcript(
+    session: Session,
+    settings: Settings,
+    project_id: uuid.UUID,
+    *,
+    language: str,
+    speaker_count: int | None,
+) -> list[Job]:
+    """Make the transcript, or make it again with other choices.
+
+    Results that no longer fit are removed first: words in another language, or
+    turns for another number of speakers. Finished transcripts are kept.
+    """
+    pipeline = Pipeline(settings)
+    project, _ = get_project(session, project_id)
+    speech_jobs = {job.stage: job for job in project.jobs if job.stage in SPEECH_STAGES}
+    if any(job.status in ACTIVE for job in speech_jobs.values()):
+        raise ConflictError("The transcript is being made right now. Wait, or cancel it first.")
+    project.language, project.speaker_count = language, speaker_count
+    session.flush()
+
+    outdated: set[str] = set()
+    now = look_at(settings, project, load_assets(session, project))
+    for step in STEPS:
+        job = speech_jobs.get(step.stage)
+        if job is None:
+            continue
+        params = pipeline.params(step, now) if step.applies(now) else None
+        is_same = params is not None and params == job.params
+        if is_same and not (step.stage == "transcript" and outdated):
+            continue
+        outdated.add(step.stage)
+        session.delete(job)
+        asset = now.assets.pop(step.makes, None)
+        if asset is not None:
+            session.delete(asset)
+    session.flush()
+    jobs = pipeline.advance(session, project, again=True)
+    session.commit()
+    return jobs
+
+
+def speech_options(settings: Settings) -> SpeechOptions:
+    """What the installed models can do."""
+    store = ModelStore(settings.model_dir)
+    chosen = {
+        Language.ENGLISH: settings.english_model,
+        Language.HINDI: settings.hindi_model,
+        Language.HINGLISH: settings.hinglish_model,
+    }
+    return SpeechOptions(
+        languages=[language for language, name in chosen.items() if store.is_installed(name)],
+        can_detect_language=any(store.is_installed(name) for name in DETECTION_MODELS),
+        can_separate_speakers=store.is_installed(SPEAKER_MODEL.name),
+    )
+
+
+def safe_file_name(title: str) -> str:
+    """A title as a file name, written so that it is allowed in a web header."""
+    name = "".join(" " if character in '<>:"/\\|?*' else character for character in title)
+    return quote(" ".join(name.split())[:120].strip(". ") or "transcript")
+
+
 def cancel_project(session: Session, project_id: uuid.UUID) -> None:
     """Stop every step of a project that is waiting or running."""
     project, _ = get_project(session, project_id)
     for job in project.jobs:
-        if job.status in (JobStatus.PENDING, JobStatus.PROCESSING):
+        if job.status in ACTIVE:
             try:
                 job_service.request_cancel(session, job.id)
             except ConflictError:

@@ -1,4 +1,8 @@
-"""Projects through the API, with real files, real FFmpeg and real child processes."""
+"""Projects through the API, with real files, real FFmpeg and real child processes.
+
+These tests are about files. The steps for speech are left out here, and
+test_transcripts.py covers them.
+"""
 
 import asyncio
 import time
@@ -19,7 +23,7 @@ from clipforge.db.session import session_scope
 from clipforge.jobs import dispatch as dispatch_module
 from clipforge.jobs import supervisor as supervisor_module
 from clipforge.jobs.supervisor import Supervisor
-from clipforge.services import uploads
+from clipforge.services import pipeline, projects, uploads, views
 
 API = "/api/v1/projects"
 LINK = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
@@ -33,6 +37,13 @@ def sent(monkeypatch: pytest.MonkeyPatch) -> list[uuid.UUID]:
     messages: list[uuid.UUID] = []
     monkeypatch.setattr(dispatch_module, "dispatch", lambda job_id, _: messages.append(job_id))
     return messages
+
+
+@pytest.fixture(autouse=True)
+def _no_speech(monkeypatch: pytest.MonkeyPatch) -> None:
+    steps = tuple(step for step in pipeline.STEPS if step.stage not in pipeline.SPEECH_STAGES)
+    for module in (pipeline, projects, views):
+        monkeypatch.setattr(module, "STEPS", steps)
 
 
 @pytest.fixture

@@ -5,7 +5,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import Index, String, Text, Uuid
+from sqlalchemy import Index, Integer, String, Text, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from clipforge.db.base import Base, one_of
@@ -14,6 +14,7 @@ from clipforge.db.types import UtcDateTime, utc_now
 if TYPE_CHECKING:
     from clipforge.db.models.job import Job
     from clipforge.db.models.media_asset import MediaAsset
+    from clipforge.db.models.transcript import Transcript
 
 
 class SourceType(StrEnum):
@@ -37,6 +38,10 @@ class Project(Base):
     import_options: Mapped[dict[str, Any]] = mapped_column(default=dict)
     # For links: when you confirmed that you may use the video.
     rights_confirmed_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=None)
+    # "auto" or a language. None means: no transcript was asked for.
+    language: Mapped[str | None] = mapped_column(String(16), default=None)
+    # None means: find out.
+    speaker_count: Mapped[int | None] = mapped_column(Integer, default=None)
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utc_now, onupdate=utc_now)
 
@@ -50,4 +55,10 @@ class Project(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
         order_by="Job.created_at",
+    )
+    transcripts: Mapped[list["Transcript"]] = relationship(
+        back_populates="project",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="Transcript.version",
     )

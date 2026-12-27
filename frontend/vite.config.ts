@@ -16,6 +16,8 @@ export default defineConfig(({ mode }) => {
     resolve: {
       alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
     },
+    // The page comes from the same computer, so one larger file costs no time.
+    build: { chunkSizeWarningLimit: 1000 },
     server: {
       host: '127.0.0.1',
       port: webPort,

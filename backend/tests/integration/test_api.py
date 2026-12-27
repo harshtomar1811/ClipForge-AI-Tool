@@ -31,7 +31,7 @@ def test_health(client: TestClient) -> None:
 def test_the_system_report_lists_every_part(client: TestClient) -> None:
     report = client.get("/api/v1/system").json()
     ids = {check["id"] for check in report["checks"]}
-    assert ids == {"gpu", "ffmpeg", "queue", "database", "disk", "computer"}
+    assert ids == {"gpu", "ffmpeg", "speech", "queue", "database", "disk", "computer"}
     assert all(check["fix"] for check in report["checks"] if check["status"] == "error")
 
 

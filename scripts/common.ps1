@@ -71,7 +71,7 @@ function Start-DockerIfNeeded {
 $DataDir = Get-Setting 'CLIPFORGE_DATA_DIR' (Join-Path "$env:SystemDrive\" 'ClipForgeData')
 
 # Keep the Python environment out of OneDrive. It holds thousands of files, and
-# several gigabytes once the AI libraries arrive in Task 3.
+# several gigabytes for the AI libraries.
 $env:UV_PROJECT_ENVIRONMENT = Join-Path $DataDir 'venv'
 $PythonExe = Join-Path $DataDir 'venv\Scripts\python.exe'
 
@@ -100,4 +100,24 @@ function Test-PackageStamp {
 function Assert-Ready {
     if (-not (Test-Path -LiteralPath $PythonExe)) { throw 'ClipForge is not set up yet. Run: .\clipforge setup' }
     if (-not (Test-PackageStamp)) { throw 'ClipForge needs new packages. Run: .\clipforge setup' }
+}
+
+function Sync-Python {
+    # Installs the Python packages from the lock file. PyTorch comes in two builds:
+    # the normal one for Windows uses only the processor. The one for NVIDIA cards has
+    # its own download address, so it is installed separately, in the same version.
+    $sync = @('sync', '--locked', '--python', '3.11')
+    if (-not (Test-Program 'nvidia-smi')) {
+        Invoke-Program 'uv' $sync $BackendRoot
+        Write-Note 'No NVIDIA card found. Speech models will use the processor, which is much slower.'
+        return
+    }
+    Invoke-Program 'uv' ($sync + @('--inexact', '--no-install-package', 'torch')) $BackendRoot
+
+    $project = [IO.File]::ReadAllText((Join-Path $BackendRoot 'pyproject.toml'))
+    if ($project -notmatch '"torch==([0-9.]+)"') { throw 'pyproject.toml does not name a PyTorch version.' }
+    $version = "$($Matches[1])+cu126"
+    if (Test-Path -LiteralPath (Join-Path $DataDir "venv\Lib\site-packages\torch-$version.dist-info")) { return }
+    Write-Host "  Downloading PyTorch $version for your graphics card, about 2.5 GB..."
+    Invoke-Program 'uv' @('pip', 'install', '--python', $PythonExe, '--no-deps', '--index-url', 'https://download.pytorch.org/whl/cu126', "torch==$version") $BackendRoot
 }

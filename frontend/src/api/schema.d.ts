@@ -276,6 +276,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/transcribe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make the transcript, or make it again in another language
+         * @description Work that is already done is not repeated. Older versions stay available.
+         */
+        post: operations["transcribe_project"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/transcript": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a transcript */
+        get: operations["get_transcript"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/transcript/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download a transcript */
+        get: operations["export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/speakers/{speaker_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Give a speaker a name */
+        patch: operations["update_speaker"];
+        trace?: never;
+    };
     "/api/v1/system": {
         parameters: {
             query?: never;
@@ -296,15 +367,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/transcript/segments/{segment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Correct a sentence */
+        patch: operations["update_segment"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * Accuracy
+         * @description Measured on the sentences that you checked. Never an estimate.
+         */
+        Accuracy: {
+            /** Checked Segments */
+            checked_segments: number;
+            /** Checked Words */
+            checked_words: number;
+            /** Word Error Rate */
+            word_error_rate: number | null;
+            /** Wrong Words */
+            wrong_words: number;
+        };
+        /**
          * AssetKind
          * @enum {string}
          */
-        AssetKind: "source" | "steady" | "audio" | "preview" | "thumbnail";
+        AssetKind: "source" | "steady" | "audio" | "preview" | "thumbnail" | "words" | "speakers" | "transcript";
         /**
          * AssetRead
          * @description A file of a project, as the web page sees it.
@@ -354,6 +456,11 @@ export interface components {
             request_id: string | null;
         };
         /**
+         * ExportFormat
+         * @enum {string}
+         */
+        ExportFormat: "txt" | "json" | "srt" | "vtt";
+        /**
          * Fact
          * @description One labelled value, such as "Free memory: 9.1 GB".
          */
@@ -363,6 +470,11 @@ export interface components {
             /** Value */
             value: string;
         };
+        /**
+         * Filler
+         * @enum {string}
+         */
+        Filler: "sound" | "word";
         /** HealthRead */
         HealthRead: {
             /** Status */
@@ -443,6 +555,12 @@ export interface components {
          */
         JobStatus: "pending" | "processing" | "completed" | "failed" | "cancelled";
         /**
+         * Language
+         * @description The languages ClipForge writes. Hinglish means Hindi in Roman letters.
+         * @enum {string}
+         */
+        Language: "en" | "hi" | "hinglish";
+        /**
          * LinkImport
          * @description A pasted link.
          */
@@ -452,6 +570,12 @@ export interface components {
              * @default false
              */
             allow_duplicate: boolean;
+            /**
+             * Language
+             * @default auto
+             * @enum {string}
+             */
+            language: "auto" | "en" | "hi" | "hinglish";
             /**
              * Max Height
              * @default 1080
@@ -465,6 +589,11 @@ export interface components {
              */
             rights_confirmed: true;
             /**
+             * Speaker Count
+             * @description How many people speak. Empty: find out.
+             */
+            speaker_count?: number | null;
+            /**
              * Title
              * @default
              */
@@ -472,6 +601,19 @@ export interface components {
             /** Url */
             url: string;
         };
+        /** Mark */
+        Mark: {
+            /** End Ms */
+            end_ms: number;
+            kind: components["schemas"]["MarkKind"];
+            /** Start Ms */
+            start_ms: number;
+        };
+        /**
+         * MarkKind
+         * @enum {string}
+         */
+        MarkKind: "silence" | "unclear";
         /** ProjectDetail */
         ProjectDetail: {
             /** Assets */
@@ -485,6 +627,8 @@ export interface components {
             duration_ms: number | null;
             /** Error Message */
             error_message: string | null;
+            /** Has Transcript */
+            has_transcript: boolean;
             /** Height */
             height: number | null;
             /**
@@ -494,6 +638,11 @@ export interface components {
             id: string;
             /** Jobs */
             jobs: components["schemas"]["JobRead"][];
+            /**
+             * Language
+             * @description The chosen language, or auto. Empty: none yet.
+             */
+            language: string | null;
             /** Preview Id */
             preview_id: string | null;
             /**
@@ -509,6 +658,8 @@ export interface components {
             /** Source Name */
             source_name: string;
             source_type: components["schemas"]["SourceType"];
+            /** Speaker Count */
+            speaker_count: number | null;
             status: components["schemas"]["ProjectStatus"];
             /** Steps */
             steps: components["schemas"]["StepRead"][];
@@ -537,6 +688,8 @@ export interface components {
             duration_ms: number | null;
             /** Error Message */
             error_message: string | null;
+            /** Has Transcript */
+            has_transcript: boolean;
             /** Height */
             height: number | null;
             /**
@@ -544,6 +697,11 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /**
+             * Language
+             * @description The chosen language, or auto. Empty: none yet.
+             */
+            language: string | null;
             /** Preview Id */
             preview_id: string | null;
             /**
@@ -559,6 +717,8 @@ export interface components {
             /** Source Name */
             source_name: string;
             source_type: components["schemas"]["SourceType"];
+            /** Speaker Count */
+            speaker_count: number | null;
             status: components["schemas"]["ProjectStatus"];
             /** Thumbnail Id */
             thumbnail_id: string | null;
@@ -591,6 +751,64 @@ export interface components {
             title: string;
         };
         /**
+         * RunReport
+         * @description How a model ran. Shown on the page, so slow or unusual runs are visible.
+         */
+        RunReport: {
+            /** Device */
+            device: string;
+            /** Gpu Memory Mb */
+            gpu_memory_mb?: number | null;
+            /** Model */
+            model: string;
+            /**
+             * Notes
+             * @default []
+             */
+            notes: string[];
+            /** Seconds */
+            seconds: number;
+        };
+        /** SegmentChanged */
+        SegmentChanged: {
+            accuracy: components["schemas"]["Accuracy"];
+            segment: components["schemas"]["SegmentRead"];
+        };
+        /** SegmentRead */
+        SegmentRead: {
+            /** End Ms */
+            end_ms: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Checked */
+            is_checked: boolean;
+            /** Original Text */
+            original_text: string;
+            /** Speaker Id */
+            speaker_id: string | null;
+            /** Start Ms */
+            start_ms: number;
+            /** Text */
+            text: string;
+            /** Words */
+            words: components["schemas"]["WordRead"][];
+        };
+        /**
+         * SegmentUpdate
+         * @description Only the fields that you send are changed.
+         */
+        SegmentUpdate: {
+            /** Is Checked */
+            is_checked?: boolean | null;
+            /** Speaker Id */
+            speaker_id?: string | null;
+            /** Text */
+            text?: string | null;
+        };
+        /**
          * SelfTestRequest
          * @description Options for the self-test job.
          */
@@ -620,6 +838,7 @@ export interface components {
             extensions: string[];
             /** Max Upload Bytes */
             max_upload_bytes: number;
+            speech: components["schemas"]["SpeechOptions"];
             /** Youtube Links Enabled */
             youtube_links_enabled: boolean;
         };
@@ -628,6 +847,43 @@ export interface components {
          * @enum {string}
          */
         SourceType: "upload" | "youtube";
+        /** SpeakerRead */
+        SpeakerRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /** Name */
+            name: string | null;
+            /** Position */
+            position: number;
+        };
+        /** SpeakerUpdate */
+        SpeakerUpdate: {
+            /**
+             * Name
+             * @description Empty: back to Speaker A, B, C.
+             */
+            name: string;
+        };
+        /**
+         * SpeechOptions
+         * @description Which languages work right now, for the choice on the New project page.
+         */
+        SpeechOptions: {
+            /** Can Detect Language */
+            can_detect_language: boolean;
+            /** Can Separate Speakers */
+            can_separate_speakers: boolean;
+            /**
+             * Languages
+             * @description Languages whose model is installed.
+             */
+            languages: components["schemas"]["Language"][];
+        };
         /**
          * StepRead
          * @description One step of preparing a video.
@@ -673,6 +929,67 @@ export interface components {
             status: components["schemas"]["CheckStatus"];
             /** Version */
             version: string;
+        };
+        /** TranscriptRead */
+        TranscriptRead: {
+            accuracy: components["schemas"]["Accuracy"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Duration Ms */
+            duration_ms: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            language: components["schemas"]["Language"];
+            /** Marks */
+            marks: components["schemas"]["Mark"][];
+            /** Runs */
+            runs: components["schemas"]["RunReport"][];
+            /** Segments */
+            segments: components["schemas"]["SegmentRead"][];
+            /** Speakers */
+            speakers: components["schemas"]["SpeakerRead"][];
+            /** Version */
+            version: number;
+            /** Versions */
+            versions: number[];
+        };
+        /**
+         * TranscriptRequest
+         * @description How a transcript should be made.
+         */
+        TranscriptRequest: {
+            /**
+             * Language
+             * @default auto
+             * @enum {string}
+             */
+            language: "auto" | "en" | "hi" | "hinglish";
+            /**
+             * Speaker Count
+             * @description How many people speak. Empty: find out.
+             */
+            speaker_count?: number | null;
+        };
+        /** WordRead */
+        WordRead: {
+            /**
+             * Confidence
+             * @description Empty for words that you typed.
+             */
+            confidence: number | null;
+            /** End Ms */
+            end_ms: number;
+            filler: components["schemas"]["Filler"] | null;
+            /** Start Ms */
+            start_ms: number;
+            /** Text */
+            text: string;
         };
     };
     responses: never;
@@ -1145,6 +1462,8 @@ export interface operations {
                 file_name: string;
                 title?: string;
                 allow_duplicate?: boolean;
+                language?: "auto" | "en" | "hi" | "hinglish";
+                speaker_count?: number | null;
             };
             header?: never;
             path?: never;
@@ -1387,6 +1706,183 @@ export interface operations {
             };
         };
     };
+    transcribe_project: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TranscriptRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_transcript: {
+        parameters: {
+            query?: {
+                /** @description Empty: the newest. */
+                version?: number | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranscriptRead"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    export: {
+        parameters: {
+            query: {
+                format: components["schemas"]["ExportFormat"];
+                version?: number | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "application/x-subrip; charset=utf-8": unknown;
+                    "text/plain; charset=utf-8": unknown;
+                    "text/vtt; charset=utf-8": unknown;
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    update_speaker: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                speaker_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpeakerUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpeakerRead"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     read_system: {
         parameters: {
             query?: {
@@ -1405,6 +1901,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SystemReport"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    update_segment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                segment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SegmentUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SegmentChanged"];
                 };
             };
             /** @description Client Error */

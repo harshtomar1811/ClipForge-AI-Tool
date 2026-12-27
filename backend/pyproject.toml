@@ -7,12 +7,21 @@ license = "Apache-2.0"
 requires-python = ">=3.11,<3.12"
 dependencies = [
     "alembic>=1.20,<2",
+    # Newer versions of "av" no longer work with faster-whisper 1.2.
+    "av<19",
     "celery[redis]>=5.7,<6",
+    "faster-whisper>=1.2.1,<2",
     "fastapi>=0.168,<0.169",
+    "nvidia-ml-py>=13",
     "psutil>=7,<8",
+    "pyannote-audio>=4.2,<5",
     "pydantic>=2.14,<3",
     "pydantic-settings>=2.16,<3",
     "sqlalchemy>=2.1,<2.2",
+    # The last version that is published for CUDA 12, which faster-whisper needs.
+    # On Windows, setup replaces it with the build for graphics cards.
+    "torch==2.14.1",
+    "transformers>=5.27,<6",
     "uvicorn>=0.58,<0.59",
     "watchfiles>=1,<2",
     # YouTube changes often, so this one has no upper limit. The "deno" part is a
@@ -71,7 +80,7 @@ packages = ["clipforge"]
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["celery.*", "kombu.*", "yt_dlp.*"]
+module = ["celery.*", "kombu.*", "yt_dlp.*", "faster_whisper.*", "pyannote.*", "pynvml.*", "ctranslate2.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

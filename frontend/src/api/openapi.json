@@ -1,13 +1,52 @@
 {
   "components": {
     "schemas": {
+      "Accuracy": {
+        "description": "Measured on the sentences that you checked. Never an estimate.",
+        "properties": {
+          "checked_segments": {
+            "title": "Checked Segments",
+            "type": "integer"
+          },
+          "checked_words": {
+            "title": "Checked Words",
+            "type": "integer"
+          },
+          "word_error_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Word Error Rate"
+          },
+          "wrong_words": {
+            "title": "Wrong Words",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "checked_segments",
+          "checked_words",
+          "wrong_words",
+          "word_error_rate"
+        ],
+        "title": "Accuracy",
+        "type": "object"
+      },
       "AssetKind": {
         "enum": [
           "source",
           "steady",
           "audio",
           "preview",
-          "thumbnail"
+          "thumbnail",
+          "words",
+          "speakers",
+          "transcript"
         ],
         "title": "AssetKind",
         "type": "string"
@@ -147,6 +186,16 @@
         "title": "ErrorDetail",
         "type": "object"
       },
+      "ExportFormat": {
+        "enum": [
+          "txt",
+          "json",
+          "srt",
+          "vtt"
+        ],
+        "title": "ExportFormat",
+        "type": "string"
+      },
       "Fact": {
         "description": "One labelled value, such as \"Free memory: 9.1 GB\".",
         "properties": {
@@ -165,6 +214,14 @@
         ],
         "title": "Fact",
         "type": "object"
+      },
+      "Filler": {
+        "enum": [
+          "sound",
+          "word"
+        ],
+        "title": "Filler",
+        "type": "string"
       },
       "HealthRead": {
         "properties": {
@@ -379,6 +436,16 @@
         "title": "JobStatus",
         "type": "string"
       },
+      "Language": {
+        "description": "The languages ClipForge writes. Hinglish means Hindi in Roman letters.",
+        "enum": [
+          "en",
+          "hi",
+          "hinglish"
+        ],
+        "title": "Language",
+        "type": "string"
+      },
       "LinkImport": {
         "additionalProperties": false,
         "description": "A pasted link.",
@@ -387,6 +454,17 @@
             "default": false,
             "title": "Allow Duplicate",
             "type": "boolean"
+          },
+          "language": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "en",
+              "hi",
+              "hinglish"
+            ],
+            "title": "Language",
+            "type": "string"
           },
           "max_height": {
             "default": 1080,
@@ -404,6 +482,20 @@
             "description": "You own this video, or you have permission to use it.",
             "title": "Rights Confirmed",
             "type": "boolean"
+          },
+          "speaker_count": {
+            "anyOf": [
+              {
+                "maximum": 20.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How many people speak. Empty: find out.",
+            "title": "Speaker Count"
           },
           "title": {
             "default": "",
@@ -424,6 +516,36 @@
         ],
         "title": "LinkImport",
         "type": "object"
+      },
+      "Mark": {
+        "properties": {
+          "end_ms": {
+            "title": "End Ms",
+            "type": "integer"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/MarkKind"
+          },
+          "start_ms": {
+            "title": "Start Ms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start_ms",
+          "end_ms",
+          "kind"
+        ],
+        "title": "Mark",
+        "type": "object"
+      },
+      "MarkKind": {
+        "enum": [
+          "silence",
+          "unclear"
+        ],
+        "title": "MarkKind",
+        "type": "string"
       },
       "ProjectDetail": {
         "properties": {
@@ -461,6 +583,10 @@
             ],
             "title": "Error Message"
           },
+          "has_transcript": {
+            "title": "Has Transcript",
+            "type": "boolean"
+          },
           "height": {
             "anyOf": [
               {
@@ -483,6 +609,18 @@
             },
             "title": "Jobs",
             "type": "array"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The chosen language, or auto. Empty: none yet.",
+            "title": "Language"
           },
           "preview_id": {
             "anyOf": [
@@ -512,6 +650,17 @@
           },
           "source_type": {
             "$ref": "#/components/schemas/SourceType"
+          },
+          "speaker_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speaker Count"
           },
           "status": {
             "$ref": "#/components/schemas/ProjectStatus"
@@ -566,6 +715,9 @@
           "thumbnail_id",
           "preview_id",
           "error_message",
+          "language",
+          "speaker_count",
+          "has_transcript",
           "steps",
           "assets",
           "jobs"
@@ -623,6 +775,10 @@
             ],
             "title": "Error Message"
           },
+          "has_transcript": {
+            "title": "Has Transcript",
+            "type": "boolean"
+          },
           "height": {
             "anyOf": [
               {
@@ -638,6 +794,18 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The chosen language, or auto. Empty: none yet.",
+            "title": "Language"
           },
           "preview_id": {
             "anyOf": [
@@ -667,6 +835,17 @@
           },
           "source_type": {
             "$ref": "#/components/schemas/SourceType"
+          },
+          "speaker_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speaker Count"
           },
           "status": {
             "$ref": "#/components/schemas/ProjectStatus"
@@ -713,7 +892,10 @@
           "size_bytes",
           "thumbnail_id",
           "preview_id",
-          "error_message"
+          "error_message",
+          "language",
+          "speaker_count",
+          "has_transcript"
         ],
         "title": "ProjectRead",
         "type": "object"
@@ -777,6 +959,168 @@
         "title": "ProjectUpdate",
         "type": "object"
       },
+      "RunReport": {
+        "description": "How a model ran. Shown on the page, so slow or unusual runs are visible.",
+        "properties": {
+          "device": {
+            "title": "Device",
+            "type": "string"
+          },
+          "gpu_memory_mb": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gpu Memory Mb"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "seconds": {
+            "title": "Seconds",
+            "type": "number"
+          }
+        },
+        "required": [
+          "model",
+          "device",
+          "seconds"
+        ],
+        "title": "RunReport",
+        "type": "object"
+      },
+      "SegmentChanged": {
+        "properties": {
+          "accuracy": {
+            "$ref": "#/components/schemas/Accuracy"
+          },
+          "segment": {
+            "$ref": "#/components/schemas/SegmentRead"
+          }
+        },
+        "required": [
+          "segment",
+          "accuracy"
+        ],
+        "title": "SegmentChanged",
+        "type": "object"
+      },
+      "SegmentRead": {
+        "properties": {
+          "end_ms": {
+            "title": "End Ms",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_checked": {
+            "title": "Is Checked",
+            "type": "boolean"
+          },
+          "original_text": {
+            "title": "Original Text",
+            "type": "string"
+          },
+          "speaker_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speaker Id"
+          },
+          "start_ms": {
+            "title": "Start Ms",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "words": {
+            "items": {
+              "$ref": "#/components/schemas/WordRead"
+            },
+            "title": "Words",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "speaker_id",
+          "start_ms",
+          "end_ms",
+          "text",
+          "original_text",
+          "is_checked",
+          "words"
+        ],
+        "title": "SegmentRead",
+        "type": "object"
+      },
+      "SegmentUpdate": {
+        "additionalProperties": false,
+        "description": "Only the fields that you send are changed.",
+        "properties": {
+          "is_checked": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Checked"
+          },
+          "speaker_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speaker Id"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "maxLength": 5000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          }
+        },
+        "title": "SegmentUpdate",
+        "type": "object"
+      },
       "SelfTestRequest": {
         "additionalProperties": false,
         "description": "Options for the self-test job.",
@@ -816,6 +1160,9 @@
             "title": "Max Upload Bytes",
             "type": "integer"
           },
+          "speech": {
+            "$ref": "#/components/schemas/SpeechOptions"
+          },
           "youtube_links_enabled": {
             "title": "Youtube Links Enabled",
             "type": "boolean"
@@ -825,7 +1172,8 @@
           "max_upload_bytes",
           "available_bytes",
           "extensions",
-          "youtube_links_enabled"
+          "youtube_links_enabled",
+          "speech"
         ],
         "title": "SourceOptions",
         "type": "object"
@@ -837,6 +1185,86 @@
         ],
         "title": "SourceType",
         "type": "string"
+      },
+      "SpeakerRead": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "position",
+          "label",
+          "name"
+        ],
+        "title": "SpeakerRead",
+        "type": "object"
+      },
+      "SpeakerUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "Empty: back to Speaker A, B, C.",
+            "maxLength": 80,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "SpeakerUpdate",
+        "type": "object"
+      },
+      "SpeechOptions": {
+        "description": "Which languages work right now, for the choice on the New project page.",
+        "properties": {
+          "can_detect_language": {
+            "title": "Can Detect Language",
+            "type": "boolean"
+          },
+          "can_separate_speakers": {
+            "title": "Can Separate Speakers",
+            "type": "boolean"
+          },
+          "languages": {
+            "description": "Languages whose model is installed.",
+            "items": {
+              "$ref": "#/components/schemas/Language"
+            },
+            "title": "Languages",
+            "type": "array"
+          }
+        },
+        "required": [
+          "languages",
+          "can_detect_language",
+          "can_separate_speakers"
+        ],
+        "title": "SpeechOptions",
+        "type": "object"
       },
       "StepRead": {
         "description": "One step of preparing a video.",
@@ -942,6 +1370,164 @@
           "checks"
         ],
         "title": "SystemReport",
+        "type": "object"
+      },
+      "TranscriptRead": {
+        "properties": {
+          "accuracy": {
+            "$ref": "#/components/schemas/Accuracy"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "duration_ms": {
+            "title": "Duration Ms",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "language": {
+            "$ref": "#/components/schemas/Language"
+          },
+          "marks": {
+            "items": {
+              "$ref": "#/components/schemas/Mark"
+            },
+            "title": "Marks",
+            "type": "array"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/RunReport"
+            },
+            "title": "Runs",
+            "type": "array"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/SegmentRead"
+            },
+            "title": "Segments",
+            "type": "array"
+          },
+          "speakers": {
+            "items": {
+              "$ref": "#/components/schemas/SpeakerRead"
+            },
+            "title": "Speakers",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "versions": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Versions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "versions",
+          "language",
+          "duration_ms",
+          "created_at",
+          "speakers",
+          "segments",
+          "marks",
+          "runs",
+          "accuracy"
+        ],
+        "title": "TranscriptRead",
+        "type": "object"
+      },
+      "TranscriptRequest": {
+        "additionalProperties": false,
+        "description": "How a transcript should be made.",
+        "properties": {
+          "language": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "en",
+              "hi",
+              "hinglish"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
+          "speaker_count": {
+            "anyOf": [
+              {
+                "maximum": 20.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How many people speak. Empty: find out.",
+            "title": "Speaker Count"
+          }
+        },
+        "title": "TranscriptRequest",
+        "type": "object"
+      },
+      "WordRead": {
+        "properties": {
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Empty for words that you typed.",
+            "title": "Confidence"
+          },
+          "end_ms": {
+            "title": "End Ms",
+            "type": "integer"
+          },
+          "filler": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Filler"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "start_ms": {
+            "title": "Start Ms",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "start_ms",
+          "end_ms",
+          "confidence",
+          "filler"
+        ],
+        "title": "WordRead",
         "type": "object"
       }
     }
@@ -1646,6 +2232,40 @@
               "title": "Allow Duplicate",
               "type": "boolean"
             }
+          },
+          {
+            "in": "query",
+            "name": "language",
+            "required": false,
+            "schema": {
+              "default": "auto",
+              "enum": [
+                "auto",
+                "en",
+                "hi",
+                "hinglish"
+              ],
+              "title": "Language",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "speaker_count",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 20,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Speaker Count"
+            }
           }
         ],
         "requestBody": {
@@ -1962,6 +2582,282 @@
         ]
       }
     },
+    "/api/v1/projects/{project_id}/transcribe": {
+      "post": {
+        "description": "Work that is already done is not repeated. Older versions stay available.",
+        "operationId": "transcribe_project",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TranscriptRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Make the transcript, or make it again in another language",
+        "tags": [
+          "transcripts"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/transcript": {
+      "get": {
+        "operationId": "get_transcript",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Empty: the newest.",
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Empty: the newest.",
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranscriptRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Read a transcript",
+        "tags": [
+          "transcripts"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/transcript/export": {
+      "get": {
+        "operationId": "export",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ExportFormat"
+            }
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {},
+              "application/x-subrip; charset=utf-8": {},
+              "text/plain; charset=utf-8": {},
+              "text/vtt; charset=utf-8": {}
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Download a transcript",
+        "tags": [
+          "transcripts"
+        ]
+      }
+    },
+    "/api/v1/speakers/{speaker_id}": {
+      "patch": {
+        "operationId": "update_speaker",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "speaker_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Speaker Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpeakerUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpeakerRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Give a speaker a name",
+        "tags": [
+          "transcripts"
+        ]
+      }
+    },
     "/api/v1/system": {
       "get": {
         "description": "Set `refresh` to repeat the encoder test instead of using a recent result.",
@@ -2013,6 +2909,69 @@
         "summary": "Check every part of the application",
         "tags": [
           "system"
+        ]
+      }
+    },
+    "/api/v1/transcript/segments/{segment_id}": {
+      "patch": {
+        "operationId": "update_segment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "segment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Segment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SegmentUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SegmentChanged"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Correct a sentence",
+        "tags": [
+          "transcripts"
         ]
       }
     }

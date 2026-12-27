@@ -4,6 +4,12 @@ from clipforge.db.models.app_setting import AppSetting
 from clipforge.db.models.job import Job, JobQueue, JobStatus
 from clipforge.db.models.media_asset import AssetKind, MediaAsset
 from clipforge.db.models.project import Project, SourceType
+from clipforge.db.models.transcript import (
+    Speaker,
+    Transcript,
+    TranscriptSegment,
+    TranscriptWord,
+)
 
 __all__ = [
     "AppSetting",
@@ -14,4 +20,8 @@ __all__ = [
     "MediaAsset",
     "Project",
     "SourceType",
+    "Speaker",
+    "Transcript",
+    "TranscriptSegment",
+    "TranscriptWord",
 ]

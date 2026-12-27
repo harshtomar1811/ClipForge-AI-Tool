@@ -48,6 +48,16 @@ def make_video(
     return path
 
 
+def make_video_with_sound(path: Path, sound: Path) -> Path:
+    """A plain picture with the given sound."""
+    ffmpeg(
+        *("-f", "lavfi", "-i", "color=navy:size=320x180:rate=25", "-i", str(sound), "-shortest"),
+        *("-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac"),
+        str(path),
+    )
+    return path
+
+
 def make_silent_video(path: Path) -> Path:
     picture = PICTURE.format(size="320x180", rate="30", seconds=2)
     ffmpeg("-f", "lavfi", "-i", picture, "-pix_fmt", "yuv420p", *CODECS[path.suffix][:4], str(path))

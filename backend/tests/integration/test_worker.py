@@ -74,12 +74,13 @@ def test_each_worker_finishes_a_job(
         assert list(presence.find_workers(client)) == [queue]
 
 
+@pytest.mark.usefixtures("speech_models")
 def test_an_upload_is_prepared_by_the_workers(
     start_worker: Callable[[str], object], client: TestClient, sample: Callable[[str], Path]
 ) -> None:
     for queue in JobQueue:
         start_worker(queue)
-    data = sample("uneven.mp4").read_bytes()
+    data = sample("two_voices.mp4").read_bytes()
     project = client.post(
         "/api/v1/projects/upload", params={"file_name": "talk.mp4"}, content=data
     ).json()
@@ -88,7 +89,8 @@ def test_an_upload_is_prepared_by_the_workers(
         time.sleep(0.2)
         project = client.get(f"/api/v1/projects/{project['id']}").json()
     assert project["status"] == "ready", project
-    assert len(project["assets"]) == 5
+    # Original, sound, preview, picture, words and transcript.
+    assert len(project["assets"]) == 6
 
 
 def test_a_killed_worker_loses_nothing(

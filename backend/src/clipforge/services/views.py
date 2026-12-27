@@ -1,5 +1,8 @@
 """Turns database rows into what the web page needs."""
 
+from collections.abc import Sequence
+
+from clipforge.core.config import Settings
 from clipforge.db.models import (
     AssetKind,
     Job,
@@ -8,11 +11,23 @@ from clipforge.db.models import (
     MediaAsset,
     Project,
     SourceType,
+    Speaker,
+    Transcript,
+    TranscriptSegment,
 )
+from clipforge.engines.speech.types import Filler, Language, Mark, RunReport
 from clipforge.schemas.job import JobRead
 from clipforge.schemas.media import AssetRead
 from clipforge.schemas.project import ProjectDetail, ProjectRead, ProjectStatus, StepRead
-from clipforge.services.pipeline import LABELS, STEPS
+from clipforge.schemas.transcript import (
+    Accuracy,
+    SegmentRead,
+    SpeakerRead,
+    TranscriptRead,
+    WordRead,
+)
+from clipforge.services.pipeline import LABELS, STEPS, look_at
+from clipforge.services.transcripts import measure_accuracy
 
 
 def read_job(job: Job) -> JobRead:
@@ -38,13 +53,16 @@ def read_job(job: Job) -> JobRead:
     )
 
 
-def _steps(project: Project, assets: dict[AssetKind, MediaAsset]) -> list[StepRead]:
+def _steps(
+    settings: Settings, project: Project, assets: dict[AssetKind, MediaAsset]
+) -> list[StepRead]:
     """Every step this project needs, also those that have not started."""
+    now = look_at(settings, project, assets)
     newest: dict[str, Job] = {job.stage: job for job in project.jobs}
     steps = []
     for step in STEPS:
         # An unknown answer counts as "no". The step appears once it is certain.
-        if not step.applies(project, assets):
+        if not step.applies(now):
             continue
         job = newest.get(step.stage)
         steps.append(
@@ -58,12 +76,12 @@ def _steps(project: Project, assets: dict[AssetKind, MediaAsset]) -> list[StepRe
     return steps
 
 
-def read_project(project: Project, status: ProjectStatus) -> ProjectRead:
+def read_project(settings: Settings, project: Project, status: ProjectStatus) -> ProjectRead:
     assets = {AssetKind(asset.kind): asset for asset in project.assets}
     source = assets.get(AssetKind.SOURCE)
     thumbnail = assets.get(AssetKind.THUMBNAIL)
     preview = assets.get(AssetKind.PREVIEW)
-    steps = _steps(project, assets)
+    steps = _steps(settings, project, assets)
     failed = next((job for job in project.jobs if job.status == JobStatus.FAILED), None)
     return ProjectRead(
         id=project.id,
@@ -80,14 +98,73 @@ def read_project(project: Project, status: ProjectStatus) -> ProjectRead:
         thumbnail_id=thumbnail.id if thumbnail else None,
         preview_id=preview.id if preview else None,
         error_message=failed.error_message if failed else None,
+        language=project.language,
+        speaker_count=project.speaker_count,
+        has_transcript=bool(project.transcripts),
     )
 
 
-def read_project_detail(project: Project, status: ProjectStatus) -> ProjectDetail:
+def read_project_detail(
+    settings: Settings, project: Project, status: ProjectStatus
+) -> ProjectDetail:
     assets = {AssetKind(asset.kind): asset for asset in project.assets}
     return ProjectDetail(
-        **read_project(project, status).model_dump(),
-        steps=_steps(project, assets),
+        **read_project(settings, project, status).model_dump(),
+        steps=_steps(settings, project, assets),
         assets=[AssetRead.of(asset) for asset in project.assets],
         jobs=[read_job(job) for job in project.jobs],
+    )
+
+
+def read_speaker(speaker: Speaker) -> SpeakerRead:
+    return SpeakerRead(
+        id=speaker.id, position=speaker.position, label=speaker.label, name=speaker.name
+    )
+
+
+def read_segment(segment: TranscriptSegment) -> SegmentRead:
+    return SegmentRead(
+        id=segment.id,
+        speaker_id=segment.speaker_id,
+        start_ms=segment.start_ms,
+        end_ms=segment.end_ms,
+        text=segment.text,
+        original_text=segment.original_text,
+        is_checked=segment.is_checked,
+        words=[
+            WordRead(
+                text=word.text,
+                start_ms=word.start_ms,
+                end_ms=word.end_ms,
+                confidence=word.confidence,
+                filler=Filler(word.filler) if word.filler else None,
+            )
+            for word in segment.words
+        ],
+    )
+
+
+def read_accuracy(transcript: Transcript) -> Accuracy:
+    measured = measure_accuracy(transcript)
+    return Accuracy(
+        checked_segments=sum(segment.is_checked for segment in transcript.segments),
+        checked_words=measured.words,
+        wrong_words=measured.errors,
+        word_error_rate=measured.rate,
+    )
+
+
+def read_transcript(transcript: Transcript, versions: Sequence[int]) -> TranscriptRead:
+    return TranscriptRead(
+        id=transcript.id,
+        version=transcript.version,
+        versions=list(versions),
+        language=Language(transcript.language),
+        duration_ms=transcript.duration_ms,
+        created_at=transcript.created_at,
+        speakers=[read_speaker(speaker) for speaker in transcript.speakers],
+        segments=[read_segment(segment) for segment in transcript.segments],
+        marks=[Mark.model_validate(mark) for mark in transcript.marks],
+        runs=[RunReport.model_validate(run) for run in transcript.runs],
+        accuracy=read_accuracy(transcript),
     )

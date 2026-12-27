@@ -29,6 +29,9 @@ dist/
 *.wav
 logs/
 
+# Results of check-ai and evaluate. They describe one computer.
+reports/
+
 # Editors and operating systems
 .vscode/*
 !.vscode/extensions.json

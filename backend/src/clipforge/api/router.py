@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter
 
-from clipforge.api.v1 import jobs, media, projects, system
+from clipforge.api.v1 import jobs, media, projects, system, transcripts
 from clipforge.schemas.error import ErrorBody
 
 # Documents the shared error shape for every endpoint.
@@ -12,5 +12,6 @@ router = APIRouter(
 )
 router.include_router(system.router)
 router.include_router(projects.router)
+router.include_router(transcripts.router)
 router.include_router(jobs.router)
 router.include_router(media.router)

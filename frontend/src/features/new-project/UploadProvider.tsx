@@ -4,7 +4,11 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { ApiError } from '@/api/client'
 import { projectsKey } from '@/api/projects'
 import { uploadVideo } from '@/api/upload'
-import { UploadContext, type UploadState } from '@/features/new-project/uploadContext'
+import {
+  UploadContext,
+  type UploadOptions,
+  type UploadState,
+} from '@/features/new-project/uploadContext'
 
 /**
  * Keeps the running upload above all pages, so you can look at other pages while
@@ -16,13 +20,14 @@ export function UploadProvider({ children }: { children: ReactNode }) {
   const client = useQueryClient()
 
   const start = useCallback(
-    async (file: File, { allowDuplicate = false } = {}) => {
+    async (file: File, { speech, allowDuplicate = false }: UploadOptions) => {
       if (running.current) return
       const controller = new AbortController()
       running.current = controller
       setUpload({ status: 'sending', file, sent: 0 })
       try {
         const project = await uploadVideo(file, {
+          speech,
           allowDuplicate,
           signal: controller.signal,
           onProgress: (sent) => setUpload({ status: 'sending', file, sent }),
@@ -52,7 +57,7 @@ export function UploadProvider({ children }: { children: ReactNode }) {
   const value = useMemo(
     () => ({
       upload,
-      start: (file: File, options?: { allowDuplicate?: boolean }) => void start(file, options),
+      start: (file: File, options: UploadOptions) => void start(file, options),
       cancel: () => running.current?.abort(),
       dismiss: () => setUpload({ status: 'idle' }),
     }),

@@ -22,6 +22,7 @@ from clipforge.schemas.project import (
     ProjectUpdate,
     SourceOptions,
 )
+from clipforge.schemas.transcript import LanguageChoice
 from clipforge.services import projects as project_service
 from clipforge.services import uploads
 from clipforge.services.views import read_project, read_project_detail
@@ -41,6 +42,7 @@ def read_source_options(settings: SettingsDep) -> SourceOptions:
         available_bytes=uploads.available_bytes(settings),
         extensions=list(uploads.EXTENSIONS),
         youtube_links_enabled=settings.youtube_links_enabled,
+        speech=project_service.speech_options(settings),
     )
 
 
@@ -76,6 +78,8 @@ async def upload_project(
     file_name: Annotated[str, Query(min_length=1, max_length=500)],
     title: Annotated[str, Query(max_length=200)] = "",
     allow_duplicate: bool = False,
+    language: LanguageChoice = "auto",
+    speaker_count: Annotated[int | None, Query(ge=1, le=20)] = None,
 ) -> ProjectDetail:
     """The request body is the file itself, without a form around it."""
     length = request.headers.get("content-length", "")
@@ -97,11 +101,13 @@ async def upload_project(
                 facts=upload.facts,
                 sha256=upload.sha256,
                 allow_duplicate=allow_duplicate,
+                language=language,
+                speaker_count=speaker_count,
             )
         finally:
             upload.path.unlink(missing_ok=True)
         dispatch_all(jobs)
-        return read_project_detail(*project_service.get_project(session, project.id))
+        return read_project_detail(settings, *project_service.get_project(session, project.id))
 
     return await run_in_threadpool(create)
 
@@ -126,14 +132,17 @@ def import_link(request: LinkImport, session: SessionDep, settings: SettingsDep)
         title=request.title,
         max_height=request.max_height,
         allow_duplicate=request.allow_duplicate,
+        language=request.language,
+        speaker_count=request.speaker_count,
     )
     dispatch_all(jobs)
-    return read_project_detail(*project_service.get_project(session, project.id))
+    return read_project_detail(settings, *project_service.get_project(session, project.id))
 
 
 @router.get("", summary="List projects, newest first")
 def list_projects(
     session: SessionDep,
+    settings: SettingsDep,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0,
     search: Annotated[str, Query(max_length=200)] = "",
@@ -142,20 +151,20 @@ def list_projects(
     rows, total = project_service.list_projects(
         session, limit=limit, offset=offset, search=search, status=status
     )
-    return ProjectList(items=[read_project(*row) for row in rows], total=total)
+    return ProjectList(items=[read_project(settings, *row) for row in rows], total=total)
 
 
 @router.get("/{project_id}", summary="Read one project with its files and steps")
-def get_project(project_id: uuid.UUID, session: SessionDep) -> ProjectDetail:
-    return read_project_detail(*project_service.get_project(session, project_id))
+def get_project(project_id: uuid.UUID, session: SessionDep, settings: SettingsDep) -> ProjectDetail:
+    return read_project_detail(settings, *project_service.get_project(session, project_id))
 
 
 @router.patch("/{project_id}", summary="Rename a project")
 def update_project(
-    project_id: uuid.UUID, change: ProjectUpdate, session: SessionDep
+    project_id: uuid.UUID, change: ProjectUpdate, session: SessionDep, settings: SettingsDep
 ) -> ProjectDetail:
     project_service.rename_project(session, project_id, change.title)
-    return read_project_detail(*project_service.get_project(session, project_id))
+    return read_project_detail(settings, *project_service.get_project(session, project_id))
 
 
 @router.delete(
@@ -176,10 +185,12 @@ def prepare_project(
 ) -> ProjectDetail:
     """Finished steps are skipped, so this is safe to call at any time."""
     dispatch_all(project_service.prepare_again(session, settings, project_id))
-    return read_project_detail(*project_service.get_project(session, project_id))
+    return read_project_detail(settings, *project_service.get_project(session, project_id))
 
 
 @router.post("/{project_id}/cancel", summary="Stop preparing a project")
-def cancel_project(project_id: uuid.UUID, session: SessionDep) -> ProjectDetail:
+def cancel_project(
+    project_id: uuid.UUID, session: SessionDep, settings: SettingsDep
+) -> ProjectDetail:
     project_service.cancel_project(session, project_id)
-    return read_project_detail(*project_service.get_project(session, project_id))
+    return read_project_detail(settings, *project_service.get_project(session, project_id))
