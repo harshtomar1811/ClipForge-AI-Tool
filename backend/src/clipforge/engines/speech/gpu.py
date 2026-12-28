@@ -193,6 +193,11 @@ class MemoryMeter:
             self._peak = max(self._peak, self._read())
 
 
+def has_graphics_card() -> bool:
+    """Is there an NVIDIA card with a working driver? Asked without loading PyTorch."""
+    return _open_gpu_counter() is not None
+
+
 def _open_gpu_counter() -> Callable[[], int] | None:
     """A function that returns the graphics memory in use, in bytes."""
     try:

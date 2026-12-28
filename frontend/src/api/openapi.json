@@ -62,7 +62,8 @@
           "thumbnail",
           "words",
           "speakers",
-          "transcript"
+          "transcript",
+          "shots"
         ],
         "title": "AssetKind",
         "type": "string"
@@ -232,6 +233,20 @@
         "title": "CandidateStatus",
         "type": "string"
       },
+      "CheckRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "is_checked": {
+            "title": "Is Checked",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "is_checked"
+        ],
+        "title": "CheckRequest",
+        "type": "object"
+      },
       "CheckStatus": {
         "enum": [
           "ok",
@@ -269,6 +284,16 @@
             "title": "Id",
             "type": "string"
           },
+          "is_framed": {
+            "description": "The vertical frame is planned.",
+            "title": "Is Framed",
+            "type": "boolean"
+          },
+          "parts_to_check": {
+            "description": "Where ClipForge was not sure about the frame.",
+            "title": "Parts To Check",
+            "type": "integer"
+          },
           "start_ms": {
             "title": "Start Ms",
             "type": "integer"
@@ -284,7 +309,9 @@
           "title",
           "start_ms",
           "end_ms",
-          "created_at"
+          "created_at",
+          "is_framed",
+          "parts_to_check"
         ],
         "title": "ClipRead",
         "type": "object"
@@ -331,6 +358,123 @@
           "weight"
         ],
         "title": "CriterionRead",
+        "type": "object"
+      },
+      "CropRead": {
+        "properties": {
+          "check_video_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the check video was made.",
+            "title": "Check Video At"
+          },
+          "clip_id": {
+            "format": "uuid",
+            "title": "Clip Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "end_ms": {
+            "title": "End Ms",
+            "type": "integer"
+          },
+          "faces": {
+            "items": {
+              "$ref": "#/components/schemas/FaceRead"
+            },
+            "title": "Faces",
+            "type": "array"
+          },
+          "height": {
+            "title": "Height",
+            "type": "integer"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/PartRead"
+            },
+            "title": "Parts",
+            "type": "array"
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/PersonRead"
+            },
+            "title": "People",
+            "type": "array"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "report": {
+            "$ref": "#/components/schemas/RunReport"
+          },
+          "shots": {
+            "items": {
+              "$ref": "#/components/schemas/Shot"
+            },
+            "title": "Shots",
+            "type": "array"
+          },
+          "start_ms": {
+            "title": "Start Ms",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "width": {
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "clip_id",
+          "project_id",
+          "title",
+          "start_ms",
+          "end_ms",
+          "width",
+          "height",
+          "created_at",
+          "people",
+          "faces",
+          "shots",
+          "parts",
+          "report",
+          "check_video_at"
+        ],
+        "title": "CropRead",
+        "type": "object"
+      },
+      "CutRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "time_ms": {
+            "description": "Counted from the start of the video.",
+            "minimum": 0.0,
+            "title": "Time Ms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "time_ms"
+        ],
+        "title": "CutRequest",
         "type": "object"
       },
       "ErrorBody": {
@@ -390,6 +534,64 @@
         ],
         "title": "ExportFormat",
         "type": "string"
+      },
+      "FaceRead": {
+        "description": "Where one face is, a few times a second.",
+        "properties": {
+          "boxes": {
+            "description": "x, y, width and height, as parts of the picture.",
+            "items": {
+              "maxItems": 4,
+              "minItems": 4,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "Boxes",
+            "type": "array"
+          },
+          "person": {
+            "title": "Person",
+            "type": "integer"
+          },
+          "start_ms": {
+            "title": "Start Ms",
+            "type": "integer"
+          },
+          "step_ms": {
+            "title": "Step Ms",
+            "type": "integer"
+          },
+          "talking": {
+            "description": "How likely this face speaks, from 0 to 1.",
+            "items": {
+              "type": "number"
+            },
+            "title": "Talking",
+            "type": "array"
+          }
+        },
+        "required": [
+          "person",
+          "start_ms",
+          "step_ms",
+          "boxes",
+          "talking"
+        ],
+        "title": "FaceRead",
+        "type": "object"
       },
       "Fact": {
         "description": "One labelled value, such as \"Free memory: 9.1 GB\".",
@@ -609,6 +811,19 @@
             "title": "Cancel Requested",
             "type": "boolean"
           },
+          "clip_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For work on one clip.",
+            "title": "Clip Id"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -735,6 +950,7 @@
           "label",
           "project_id",
           "project_title",
+          "clip_id",
           "queue",
           "status",
           "progress",
@@ -771,6 +987,16 @@
           "hinglish"
         ],
         "title": "Language",
+        "type": "string"
+      },
+      "Layout": {
+        "enum": [
+          "single",
+          "split",
+          "fit",
+          "centre"
+        ],
+        "title": "Layout",
         "type": "string"
       },
       "LinkImport": {
@@ -873,6 +1099,198 @@
         ],
         "title": "MarkKind",
         "type": "string"
+      },
+      "PartChange": {
+        "additionalProperties": false,
+        "description": "Your layout for one part.",
+        "properties": {
+          "layout": {
+            "$ref": "#/components/schemas/Layout"
+          },
+          "part_id": {
+            "format": "uuid",
+            "title": "Part Id",
+            "type": "string"
+          },
+          "people": {
+            "default": [],
+            "description": "For single and split.",
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 6,
+            "title": "People",
+            "type": "array"
+          },
+          "x": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For centre: the middle.",
+            "title": "X"
+          },
+          "y": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y"
+          }
+        },
+        "required": [
+          "part_id",
+          "layout"
+        ],
+        "title": "PartChange",
+        "type": "object"
+      },
+      "PartRead": {
+        "description": "A piece of the clip with one layout.",
+        "properties": {
+          "confidence": {
+            "title": "Confidence",
+            "type": "number"
+          },
+          "end_ms": {
+            "title": "End Ms",
+            "type": "integer"
+          },
+          "explanation": {
+            "description": "The reason in words.",
+            "title": "Explanation",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_checked": {
+            "title": "Is Checked",
+            "type": "boolean"
+          },
+          "is_manual": {
+            "title": "Is Manual",
+            "type": "boolean"
+          },
+          "layout": {
+            "$ref": "#/components/schemas/Layout"
+          },
+          "needs_check": {
+            "description": "ClipForge is not sure, and nobody has looked yet.",
+            "title": "Needs Check",
+            "type": "boolean"
+          },
+          "people": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "People",
+            "type": "array"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/Reason"
+          },
+          "start_ms": {
+            "title": "Start Ms",
+            "type": "integer"
+          },
+          "visible": {
+            "description": "Who can be seen in this part.",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Visible",
+            "type": "array"
+          },
+          "windows": {
+            "items": {
+              "$ref": "#/components/schemas/Window"
+            },
+            "title": "Windows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "start_ms",
+          "end_ms",
+          "layout",
+          "people",
+          "windows",
+          "reason",
+          "explanation",
+          "confidence",
+          "needs_check",
+          "is_manual",
+          "is_checked",
+          "visible"
+        ],
+        "title": "PartRead",
+        "type": "object"
+      },
+      "PersonRead": {
+        "description": "Somebody in this clip. The number has no meaning outside of it.",
+        "properties": {
+          "has_voice": {
+            "description": "ClipForge knows which voice belongs to this face.",
+            "title": "Has Voice",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "The name of the voice, or \"Person 1\".",
+            "title": "Name",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "number",
+          "name",
+          "has_voice"
+        ],
+        "title": "PersonRead",
+        "type": "object"
+      },
+      "Point": {
+        "description": "Where the upper left corner of a window is at one moment.",
+        "properties": {
+          "time_ms": {
+            "title": "Time Ms",
+            "type": "integer"
+          },
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "time_ms",
+          "x",
+          "y"
+        ],
+        "title": "Point",
+        "type": "object"
       },
       "ProjectDetail": {
         "properties": {
@@ -1305,6 +1723,22 @@
         "title": "Rating",
         "type": "object"
       },
+      "Reason": {
+        "description": "Why a part got its layout. The page shows a sentence for each.",
+        "enum": [
+          "one_person",
+          "speaker",
+          "group",
+          "both_talk",
+          "no_face",
+          "screen",
+          "unclear",
+          "small_faces",
+          "manual"
+        ],
+        "title": "Reason",
+        "type": "string"
+      },
       "RunRead": {
         "description": "One search, and how it was done.",
         "properties": {
@@ -1628,6 +2062,29 @@
           }
         },
         "title": "SelfTestRequest",
+        "type": "object"
+      },
+      "Shot": {
+        "properties": {
+          "end_ms": {
+            "title": "End Ms",
+            "type": "integer"
+          },
+          "is_screen": {
+            "default": false,
+            "title": "Is Screen",
+            "type": "boolean"
+          },
+          "start_ms": {
+            "title": "Start Ms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start_ms",
+          "end_ms"
+        ],
+        "title": "Shot",
         "type": "object"
       },
       "SourceOptions": {
@@ -2086,6 +2543,34 @@
         "title": "Weights",
         "type": "object"
       },
+      "Window": {
+        "description": "A window that moves over the picture. Its size stays the same.\n\nBetween two points it moves in a straight line. Before the first and after the last\none it stands still.",
+        "properties": {
+          "height": {
+            "title": "Height",
+            "type": "number"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/Point"
+            },
+            "minItems": 1,
+            "title": "Points",
+            "type": "array"
+          },
+          "width": {
+            "title": "Width",
+            "type": "number"
+          }
+        },
+        "required": [
+          "width",
+          "height",
+          "points"
+        ],
+        "title": "Window",
+        "type": "object"
+      },
       "WordRead": {
         "properties": {
           "confidence": {
@@ -2307,6 +2792,467 @@
         "summary": "Undo accepting or rejecting",
         "tags": [
           "highlights"
+        ]
+      }
+    },
+    "/api/v1/clips/{clip_id}/check-video": {
+      "post": {
+        "operationId": "make_check_video",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "clip_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Clip Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Draw what ClipForge saw and decided",
+        "tags": [
+          "framing"
+        ]
+      }
+    },
+    "/api/v1/clips/{clip_id}/check-video/file": {
+      "get": {
+        "operationId": "read_check_video",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "clip_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Clip Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Save the file instead of playing it.",
+            "in": "query",
+            "name": "download",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Save the file instead of playing it.",
+              "title": "Download",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Play or download the check video",
+        "tags": [
+          "framing"
+        ]
+      }
+    },
+    "/api/v1/clips/{clip_id}/crop": {
+      "get": {
+        "operationId": "get_crop",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "clip_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Clip Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CropRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Read the vertical frame of a clip",
+        "tags": [
+          "framing"
+        ]
+      },
+      "put": {
+        "description": "Your choice is never replaced by a later automatic run.",
+        "operationId": "put_crop",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "clip_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Clip Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CropRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Choose the layout of one part yourself",
+        "tags": [
+          "framing"
+        ]
+      }
+    },
+    "/api/v1/clips/{clip_id}/reframe": {
+      "post": {
+        "description": "Tracks the faces and plans the windows. Parts that you changed or checked stay.",
+        "operationId": "reframe",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "clip_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Clip Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Frame one clip",
+        "tags": [
+          "framing"
+        ]
+      }
+    },
+    "/api/v1/crop-parts/{part_id}/check": {
+      "post": {
+        "description": "Checked parts are protected, and `evaluate-framing` counts them.",
+        "operationId": "check_part",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "part_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Part Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CropRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Mark a part as right",
+        "tags": [
+          "framing"
+        ]
+      }
+    },
+    "/api/v1/crop-parts/{part_id}/cut": {
+      "post": {
+        "operationId": "cut_part",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "part_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Part Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CutRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CropRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Make two parts out of one",
+        "tags": [
+          "framing"
+        ]
+      }
+    },
+    "/api/v1/crop-parts/{part_id}/reset": {
+      "post": {
+        "description": "For the whole shot around this part.",
+        "operationId": "reset_part",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "part_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Part Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CropRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Go back to the automatic choice",
+        "tags": [
+          "framing"
         ]
       }
     },
@@ -3649,6 +4595,59 @@
         "summary": "Repeat failed, cancelled and missing steps",
         "tags": [
           "projects"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/reframe": {
+      "post": {
+        "operationId": "reframe_all",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Frame all clips that have no frame yet",
+        "tags": [
+          "framing"
         ]
       }
     },

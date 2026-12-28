@@ -5,7 +5,7 @@ a step may start as soon as those files exist:
 
     download -> steady -> audio -> transcribe -> transcript
          |          |         \\---> speakers ---/
-         |          \\--> preview
+         |          \\--> preview -> shots
          \\-> thumbnail
 
 `download` only happens for links, and `steady` only for videos with an uneven
@@ -38,7 +38,7 @@ from clipforge.engines.media.youtube import find_video_id
 from clipforge.engines.speech.models import SPEAKER_MODEL, ModelStore
 from clipforge.engines.speech.types import Language, TranscriptFile
 from clipforge.schemas.media import AssetResult, SourceFacts
-from clipforge.services import highlights
+from clipforge.services import framing, highlights
 from clipforge.services import jobs as job_service
 from clipforge.services.transcripts import save_transcript
 from clipforge.storage.files import Storage
@@ -156,6 +156,14 @@ STEPS = (
         encodes_video=True,
     ),
     Step(
+        stage="shots",
+        label="Find the camera cuts",
+        makes=AssetKind.SHOTS,
+        file_name="shots.json",
+        applies=_always,
+        reads=lambda now: _files(now, AssetKind.PREVIEW),
+    ),
+    Step(
         stage="transcribe",
         label="Write down the words",
         makes=AssetKind.WORDS,
@@ -189,7 +197,13 @@ SPEECH_STAGES = ("transcribe", "speakers", "transcript")
 LABELS = {step.stage: step.label for step in STEPS} | {
     "self_test": "Self-test",
     highlights.STAGE: "Find the best moments",
+    framing.STAGE: "Frame a clip",
+    framing.CHECK_VIDEO: "Draw the check video",
 }
+
+# You start these yourself, for a video that is ready. They do not belong to preparing it,
+# and if one fails, the video is still fine.
+SIDE_STAGES = (highlights.STAGE, framing.STAGE, framing.CHECK_VIDEO)
 
 
 def look_at(settings: Settings, project: Project, assets: Assets) -> Situation:
@@ -239,9 +253,11 @@ class Pipeline:
         job = job_service.get_job(session, job_id)
         if job.project_id is None:
             return []
-        if stage == highlights.STAGE:
-            # You start this search yourself. It is not part of preparing a video.
-            highlights.save_highlights(session, self.storage, job, result)
+        if stage in SIDE_STAGES:
+            if stage == highlights.STAGE:
+                highlights.save_highlights(session, self.storage, job, result)
+            elif stage == framing.STAGE:
+                framing.save_framing(session, self.storage, job, result)
             return []
         project = session.get_one(Project, job.project_id)
         step = next(step for step in STEPS if step.stage == stage)
@@ -260,6 +276,8 @@ class Pipeline:
         if step.makes == AssetKind.TRANSCRIPT:
             text = self.storage.absolute(made.path).read_text(encoding="utf-8")
             save_transcript(session, project, TranscriptFile.model_validate_json(text))
+        elif step.makes == AssetKind.SHOTS:
+            framing.save_shots(session, self.storage, project, made.path)
         return self.advance(session, project)
 
     def params(self, step: Step, now: Situation) -> dict[str, Any] | None:
@@ -287,6 +305,9 @@ class Pipeline:
                     Language.HINDI: self.settings.hindi_model,
                     Language.HINGLISH: self.settings.hinglish_model,
                 }
+            case "shots":
+                params["film"] = framing.film_facts(sources[0]).model_dump()
+                params["duration_ms"] = sources[0].duration_ms
             case "speakers":
                 params["speaker_count"] = project.speaker_count
             case "transcript":

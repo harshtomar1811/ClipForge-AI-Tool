@@ -1,5 +1,6 @@
 """The search for clips: with a stand-in for Ollama, and with real child processes."""
 
+import io
 import itertools
 import json
 import sys
@@ -24,7 +25,7 @@ from clipforge.db.models import (
 )
 from clipforge.db.session import session_scope
 from clipforge.engines.highlights.score import MOST_OVERLAP
-from clipforge.engines.highlights.types import Story
+from clipforge.engines.highlights.types import HighlightsFile, Story
 from clipforge.engines.llm.ollama import Ollama
 from clipforge.engines.speech.types import (
     Language,
@@ -33,6 +34,8 @@ from clipforge.engines.speech.types import (
     TranscriptWord,
 )
 from clipforge.jobs import dispatch as dispatch_module
+from clipforge.jobs.child import ChildContext
+from clipforge.jobs.stages import highlights as stage
 from clipforge.jobs.supervisor import Supervisor
 from clipforge.services.transcripts import save_transcript
 from clipforge.tools import models
@@ -207,6 +210,29 @@ def test_without_ollama_only_measured_signals_are_used(
 
     # With Ollama running, the same search is worth repeating.
     assert client.get(f"/api/v1/projects/{project}").json()["status"] == "ready"
+
+
+def test_a_missed_graphics_card_is_noticed(
+    settings: Settings, ollama: FakeOllama, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Ollama gives up on the card when Windows is busy, and then stays on the processor."""
+    ollama.misses_the_card = True
+    monkeypatch.setenv("CLIPFORGE_AI_DEVICE", "auto")
+    get_settings.cache_clear()
+    monkeypatch.setattr(stage, "has_graphics_card", lambda: True)
+    context = ChildContext(io.StringIO(), get_settings(), uuid.uuid4())
+    context.temporary_dir = tmp_path
+    settings.data_dir.mkdir(parents=True, exist_ok=True)
+    (settings.data_dir / "story.json").write_text(
+        load_sample(Language.ENGLISH).story.model_dump_json(), encoding="utf-8"
+    )
+    params = {"story": "story.json", "sound": None, "output": "result.json"}
+    stage.make_highlights({**params, "wish": {"wanted": 3}, "weights": {}}, context)
+    made = HighlightsFile.model_validate_json(
+        (settings.data_dir / "result.json").read_text(encoding="utf-8")
+    )
+    assert made.run.device == "Processor"
+    assert stage.WITHOUT_CARD in made.run.notes
 
 
 def _broken_half(rules: str, material: str) -> str:

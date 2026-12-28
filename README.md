@@ -3,10 +3,12 @@
 Turns long videos into short vertical clips, on your own computer. Free, no
 watermark, no subscription.
 
-**Status: Task 4 of 10.** You can add videos, by upload or by YouTube link, and
+**Status: Task 5 of 10.** You can add videos, by upload or by YouTube link, and
 play them. ClipForge writes down every word with its time and speaker, in English,
-Hindi or Hinglish. It then suggests the best moments, with a score, a reason and
-headlines. You accept or reject them. Vertical video files come with Tasks 5 and 6.
+Hindi or Hinglish. It suggests the best moments, with a score, a reason and
+headlines. For a clip you accept, it finds out who speaks and plans a vertical
+frame that follows this person. You see it live and can change every part. Finished
+video files with captions come with Task 6.
 
 ## Start
 
@@ -37,6 +39,8 @@ winget install --exact --id Ollama.Ollama
 | `.\clipforge evaluate` | Compares speech models on the sentences you checked. Writes `reports\speech-models.md`. |
 | `.\clipforge check-clips` | Tests the language model on sample talks and writes `reports\clips-check.md`. |
 | `.\clipforge evaluate-clips` | Compares the suggestions with the moments you marked. Writes `reports\clip-suggestions.md`. |
+| `.\clipforge check-framing` | Tests the vertical frame on drawn people and writes `reports\framing-check.md`. |
+| `.\clipforge evaluate-framing` | Measures the frames of your own clips. Writes `reports\clip-framing.md`. |
 | `.\clipforge test` | Runs every check and test. |
 | `.\clipforge types` | Updates the TypeScript types after an API change. |
 | `.\clipforge update-links` | Gets the newest yt-dlp when YouTube links stop working. |
@@ -64,7 +68,8 @@ The API describes itself at http://127.0.0.1:8000/docs while the app runs.
 | Folder in `C:\ClipForgeData` | What it holds |
 | --- | --- |
 | `projects\ID\source` | Your original video. It is never changed. |
-| `projects\ID\work` | Files made from it: sound, preview, picture. They can be made again. |
+| `projects\ID\work` | Files made from it: sound, preview, picture, camera cuts. They can be made again. |
+| `projects\ID\work\clips` | What ClipForge saw in each clip, and its check video. |
 | `models` | The speech and topic models. Ollama keeps the language model in its own folder. |
 | `tmp` | Files that are still being written. |
 
@@ -120,6 +125,32 @@ To measure the suggestions, mark the moments you would publish with the star in 
 transcript, in three videos with at least 8 moments each. Do this before you look at
 the suggestions. Then search for clips and run `.\clipforge evaluate-clips`.
 
+## The vertical frame
+
+Accept a clip on the page **Generated clips**, open the tab **Accepted** and choose
+**Frame**. ClipForge looks at the clip in five steps: camera cuts, faces, the way of
+each face, who speaks, and where the vertical window should be. **Vertical frame**
+then opens the clip.
+
+| Name | Used for | Size | Licence |
+| --- | --- | --- | --- |
+| YuNet | Finding faces | 0.2 MB | MIT |
+| LR-ASD, trained on AVA | Finding out whose mouth fits the sound | 3.4 MB | MIT |
+
+Both come with ClipForge, so there is nothing to download. Their sources and
+checksums are in `backend/src/clipforge/engines/vision/weights/README.md`.
+
+- **One person:** the window follows the one who speaks. It only moves when the face
+  leaves its comfortable middle, and it never slides across a camera cut.
+- **Split screen:** two people above each other, when it is not clear who speaks or
+  when both do.
+- **Whole picture:** slides and screen recordings stay complete, over a blurred copy.
+- **Please check** marks parts where ClipForge was not sure. Your own choices stay
+  when you frame the clip again.
+- ClipForge does not recognise faces. It never compares them with names or with other
+  videos. *Speaker A* comes from the voice, in the transcript.
+- **Check video** draws everything ClipForge saw into the picture.
+
 ## Without a graphics card
 
 `CLIPFORGE_AI_DEVICE=cpu` in `.env` switches the graphics card off. That is much
@@ -144,6 +175,8 @@ writes a log in `C:\ClipForgeData\logs`, one JSON object per line.
 | `Ollama is not running` | Open Ollama from the Start menu. Then search again. |
 | `Ollama ... is older than 0.31.2` | Run `winget upgrade --exact --id Ollama.Ollama`. |
 | `The language model qwen3.5:4b is not installed` | Run `.\clipforge models language`. |
+| `Ollama did not use your graphics card` | Quit Ollama with the icon beside the clock, wait a moment, and open it again. |
+| The wrong person is in the vertical picture | Choose the right one below the video. **Cut here** divides a part first. |
 | `EPERM` or `EBUSY` during setup | OneDrive is holding a file. Pause syncing and run setup again. |
 
 ## Licence

@@ -13,11 +13,11 @@ from clipforge.engines.speech import gpu, transcribe, voice
 from clipforge.engines.speech.types import Filler, Span, SpeakersFile, TranscriptFile, WordsFile
 from clipforge.jobs.stages import STAGES, speech
 from clipforge.storage.files import Storage
+from clipforge.tools.sample_stories import FOLDER as SAMPLES
 from media import make
 from speech.mini_models import SENTENCE
 
-FOLDER = Path(__file__).parents[1] / "speech"
-TURNS = json.loads((FOLDER / "two_voices.json").read_text(encoding="utf-8"))
+TURNS = json.loads((SAMPLES / "two_voices.json").read_text(encoding="utf-8"))
 MODELS = {"en": "turbo", "hi": "hindi", "hinglish": "hinglish"}
 
 
@@ -44,7 +44,7 @@ def context(settings: Settings) -> Context:
 def audio(context: Context) -> str:
     path = context.settings.data_dir / "audio.wav"
     make.ffmpeg(
-        *("-i", str(FOLDER / "two_voices.ogg"), "-ac", "1", "-ar", "16000"),
+        *("-i", str(SAMPLES / "two_voices.ogg"), "-ac", "1", "-ar", "16000"),
         *("-c:a", "pcm_s16le", str(path)),
     )
     return "audio.wav"

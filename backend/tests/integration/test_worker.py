@@ -89,8 +89,8 @@ def test_an_upload_is_prepared_by_the_workers(
         time.sleep(0.2)
         project = client.get(f"/api/v1/projects/{project['id']}").json()
     assert project["status"] == "ready", project
-    # Original, sound, preview, picture, words and transcript.
-    assert len(project["assets"]) == 6
+    # Original, sound, preview, picture, words, transcript and camera cuts.
+    assert len(project["assets"]) == 7
 
 
 def test_a_killed_worker_loses_nothing(

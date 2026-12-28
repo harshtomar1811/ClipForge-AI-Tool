@@ -46,6 +46,7 @@ export function makeJob(changes: Partial<Job> = {}): Job {
     label: 'Self-test',
     project_id: null,
     project_title: null,
+    clip_id: null,
     queue: 'cpu',
     status: 'pending',
     progress: 0,

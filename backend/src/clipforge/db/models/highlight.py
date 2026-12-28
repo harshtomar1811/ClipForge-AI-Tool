@@ -22,6 +22,7 @@ from clipforge.db.base import Base, one_of
 from clipforge.db.types import UtcDateTime, utc_now
 
 if TYPE_CHECKING:
+    from clipforge.db.models.framing import ClipFraming, CropPart
     from clipforge.db.models.project import Project
     from clipforge.db.models.transcript import Transcript
 
@@ -120,3 +121,12 @@ class Clip(Base):
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utc_now)
 
     project: Mapped["Project"] = relationship(back_populates="clips")
+    framing: Mapped["ClipFraming | None"] = relationship(
+        back_populates="clip", cascade="all, delete-orphan", passive_deletes=True
+    )
+    crop_parts: Mapped[list["CropPart"]] = relationship(
+        back_populates="clip",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="CropPart.start_ms",
+    )

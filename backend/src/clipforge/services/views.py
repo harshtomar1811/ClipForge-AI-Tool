@@ -26,8 +26,7 @@ from clipforge.schemas.transcript import (
     TranscriptRead,
     WordRead,
 )
-from clipforge.services import highlights
-from clipforge.services.pipeline import LABELS, STEPS, look_at
+from clipforge.services.pipeline import LABELS, SIDE_STAGES, STEPS, look_at
 from clipforge.services.transcripts import measure_accuracy
 
 
@@ -38,6 +37,7 @@ def read_job(job: Job) -> JobRead:
         label=LABELS.get(job.stage, job.stage),
         project_id=job.project_id,
         project_title=job.project.title if job.project else None,
+        clip_id=job.params.get("clip_id"),
         queue=JobQueue(job.queue),
         status=JobStatus(job.status),
         progress=job.progress,
@@ -66,6 +66,10 @@ def _steps(
         if not step.applies(now):
             continue
         job = newest.get(step.stage)
+        if job is None and step.reads(now) is not None:
+            # Its input is there, but nobody ever started it: this step is newer than
+            # the project. It appears when it is needed.
+            continue
         steps.append(
             StepRead(
                 stage=step.stage,
@@ -87,7 +91,7 @@ def read_project(settings: Settings, project: Project, status: ProjectStatus) ->
         (
             job
             for job in project.jobs
-            if job.status == JobStatus.FAILED and job.stage != highlights.STAGE
+            if job.status == JobStatus.FAILED and job.stage not in SIDE_STAGES
         ),
         None,
     )

@@ -18,7 +18,9 @@ from clipforge.engines.highlights.judge import Judge
 from clipforge.engines.highlights.score import Weights, choose, combine, total_score
 from clipforge.engines.highlights.types import Candidate, Criterion, HighlightsFile, Wish
 from clipforge.engines.llm.ollama import Ollama
+from clipforge.engines.speech.gpu import has_graphics_card
 from clipforge.engines.speech.types import Language
+from clipforge.jobs.stages.highlights import WITHOUT_CARD
 from clipforge.tools.measure import count_found
 from clipforge.tools.running import run_stage
 from clipforge.tools.sample_stories import Sample, load_sample
@@ -101,8 +103,13 @@ def check_language(settings: Settings, language: Language, report: Report) -> No
     report.add(
         f"{name}: memory",
         f"{run.device}, {(run.gpu_memory_mb or 0) / 1024:.1f} GB, {run.seconds:.0f} s",
-        "below 5.5 GB",
-        (run.gpu_memory_mb or 0) < MOST_MEMORY_MB,
+        "graphics card, below 5.5 GB",
+        # Without a graphics card, the processor is right, and there is nothing to reach.
+        (
+            WITHOUT_CARD not in run.notes and (run.gpu_memory_mb or 0) < MOST_MEMORY_MB
+            if has_graphics_card()
+            else None
+        ),
     )
     # Every clip is read once, and some get headlines, so this is a fair estimate.
     per_hour = run.seconds / len(clips) * PER_HOUR / 60

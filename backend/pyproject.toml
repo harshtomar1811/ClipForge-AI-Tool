@@ -27,6 +27,8 @@ dependencies = [
     # YouTube changes often, so this one has no upper limit. The "deno" part is a
     # small JavaScript program that YouTube links need.
     "yt-dlp[default,deno]>=2026.12.12",
+    "scenedetect-headless>=0.7.4,<0.8",
+    "opencv-python-headless>=5.1,<6",
 ]
 
 [project.optional-dependencies]

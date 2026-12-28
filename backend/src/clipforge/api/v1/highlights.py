@@ -78,16 +78,16 @@ def accept(candidate_id: uuid.UUID, request: AcceptRequest, session: SessionDep)
 
 
 @router.post("/candidates/{candidate_id}/reject", summary="Hide a suggestion")
-def reject(candidate_id: uuid.UUID, session: SessionDep) -> CandidateRead:
+def reject(candidate_id: uuid.UUID, session: SessionDep, settings: SettingsDep) -> CandidateRead:
     return read_candidate(
-        highlight_service.set_aside(session, candidate_id, CandidateStatus.REJECTED)
+        highlight_service.set_aside(session, settings, candidate_id, CandidateStatus.REJECTED)
     )
 
 
 @router.post("/candidates/{candidate_id}/restore", summary="Undo accepting or rejecting")
-def restore(candidate_id: uuid.UUID, session: SessionDep) -> CandidateRead:
+def restore(candidate_id: uuid.UUID, session: SessionDep, settings: SettingsDep) -> CandidateRead:
     return read_candidate(
-        highlight_service.set_aside(session, candidate_id, CandidateStatus.SUGGESTED)
+        highlight_service.set_aside(session, settings, candidate_id, CandidateStatus.SUGGESTED)
     )
 
 

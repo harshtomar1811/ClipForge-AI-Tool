@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from clipforge.core.config import Settings
 from clipforge.db import migrations
-from clipforge.db.models import Job, JobQueue, MediaAsset, Project
+from clipforge.db.models import Clip, Job, JobQueue, MediaAsset, Project
 from clipforge.db.session import create_database_engine
 from clipforge.services import jobs
 
@@ -142,6 +142,36 @@ def test_task_3_transcripts_survive_the_upgrade(url: str) -> None:
         migrations.downgrade(url, "0003")
         with engine.connect() as connection:
             assert connection.scalar(text("SELECT text FROM transcript_segments")) == "सही"
+    finally:
+        engine.dispose()
+
+
+def test_task_4_clips_survive_the_upgrade(url: str) -> None:
+    """Accepted clips stay, and none of them has a vertical frame yet."""
+    migrations.upgrade(url, "0004")
+    engine = create_database_engine(url)
+    project, clip, date = "a" * 32, "b" * 32, "'2026-12-28'"
+    try:
+        with engine.begin() as connection:
+            for statement in (
+                "INSERT INTO projects (id, title, source_type, source_name, import_options,"
+                " created_at, updated_at)"
+                f" VALUES ('{project}', 'Talk', 'upload', 'talk.mp4', '{{}}', {date}, {date})",
+                "INSERT INTO clips (id, project_id, title, start_ms, end_ms, created_at)"
+                f" VALUES ('{clip}', '{project}', 'Oven', 5, 9, {date})",
+                "INSERT INTO media_assets (id, project_id, kind, path, size_bytes, details,"
+                " created_at)"
+                f" VALUES ('{clip}', '{project}', 'preview', 'x', 1, '{{}}', {date})",
+            ):
+                connection.execute(text(statement))
+        migrations.upgrade(url)
+        with Session(engine) as session:
+            saved = session.scalars(select(Clip)).one()
+            assert (saved.title, saved.framing, saved.crop_parts) == ("Oven", None, [])
+            assert session.scalars(select(MediaAsset.kind)).all() == ["preview"]
+        migrations.downgrade(url, "0004")
+        with engine.connect() as connection:
+            assert connection.scalar(text("SELECT title FROM clips")) == "Oven"
     finally:
         engine.dispose()
 

@@ -23,9 +23,12 @@ os.environ["CLIPFORGE_REDIS_URL"] = TEST_REDIS_URL
 
 from clipforge.core import config  # noqa: E402
 from clipforge.db import migrations, session  # noqa: E402
+from clipforge.engines.media.tools import Tools  # noqa: E402
 from clipforge.engines.speech.install import convert_model  # noqa: E402
 from clipforge.engines.speech.models import ModelStore  # noqa: E402
 from clipforge.jobs import presence  # noqa: E402
+from clipforge.tools import drawn_people  # noqa: E402
+from clipforge.tools.sample_stories import FOLDER as SAMPLES  # noqa: E402
 from llm.fake_ollama import FakeOllama, run_fake_ollama  # noqa: E402
 from media import make  # noqa: E402
 from speech import mini_models  # noqa: E402
@@ -123,6 +126,9 @@ def postgres_url() -> Iterator[str]:
     yield TEST_POSTGRES_URL
 
 
+TOOLS = Tools()
+
+
 class Samples:
     """Makes each test video once, on first use, and shares it between tests."""
 
@@ -155,9 +161,11 @@ class Samples:
                 return make.cut_file(self("talk.mp4"), path, keep=0.5)
             case "short.mp4":
                 return make.make_video(path, seconds=0.4)
+            case "show.mp4":
+                drawn_people.draw_film(TOOLS, path, *drawn_people.small_show(TOOLS, self._folder))
             case "two_voices.mp4":
-                # Two free voices of the program Flite. See speech/two_voices.json.
-                sound = Path(__file__).parent / "speech" / "two_voices.ogg"
+                # Two free voices of the program Flite. See two_voices.json.
+                sound = SAMPLES / "two_voices.ogg"
                 return make.make_video_with_sound(path, sound)
             case _:
                 return make.make_video(path)

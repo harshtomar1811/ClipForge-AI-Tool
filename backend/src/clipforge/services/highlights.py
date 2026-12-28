@@ -277,14 +277,29 @@ def accept_candidate(session: Session, candidate_id: uuid.UUID, title: str) -> C
     return candidate
 
 
-def set_aside(session: Session, candidate_id: uuid.UUID, status: CandidateStatus) -> ClipCandidate:
+def set_aside(
+    session: Session, settings: Settings, candidate_id: uuid.UUID, status: CandidateStatus
+) -> ClipCandidate:
     """Reject a suggestion, or undo a decision. An accepted clip is removed again."""
     candidate = get_candidate(session, candidate_id)
+    removed: tuple[uuid.UUID, uuid.UUID] | None = None
     if (clip := _clip_of(session, candidate)) is not None:
+        removed = clip.project_id, clip.id
+        _delete_jobs(session, clip)
         session.delete(clip)
     candidate.status = status
     session.commit()
+    if removed is not None:
+        # First the rows, then the files, as for a whole project.
+        Storage(settings.data_dir).remove_clip(*removed)
     return candidate
+
+
+def _delete_jobs(session: Session, clip: Clip) -> None:
+    """A worker that is busy with this clip notices that its job is gone, and stops."""
+    for job in session.scalars(select(Job).where(Job.project_id == clip.project_id)):
+        if job.params.get("clip_id") == str(clip.id):
+            session.delete(job)
 
 
 def _clip_of(session: Session, candidate: ClipCandidate) -> Clip | None:

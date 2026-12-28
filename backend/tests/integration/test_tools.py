@@ -23,12 +23,12 @@ from clipforge.engines.speech.types import (
 )
 from clipforge.services.transcripts import get_transcript, save_transcript
 from clipforge.tools import check_ai, check_clips, evaluate, evaluate_clips, models
+from clipforge.tools.sample_stories import FOLDER as SAMPLES
 from llm.fake_ollama import FakeOllama
 from media import make
 from speech.mini_models import SENTENCE
 
-FOLDER = Path(__file__).parents[1] / "speech"
-TURNS = json.loads((FOLDER / "two_voices.json").read_text(encoding="utf-8"))
+TURNS = json.loads((SAMPLES / "two_voices.json").read_text(encoding="utf-8"))
 
 
 @pytest.fixture
@@ -36,7 +36,7 @@ def sound(settings: Settings) -> Path:
     path = settings.data_dir / "two_voices.wav"
     path.parent.mkdir(parents=True, exist_ok=True)
     make.ffmpeg(
-        *("-i", str(FOLDER / "two_voices.ogg"), "-ac", "1", "-ar", "16000"),
+        *("-i", str(SAMPLES / "two_voices.ogg"), "-ac", "1", "-ar", "16000"),
         *("-c:a", "pcm_s16le", str(path)),
     )
     return path

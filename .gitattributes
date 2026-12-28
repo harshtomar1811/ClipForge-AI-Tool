@@ -5,3 +5,6 @@
 *.png binary
 *.ico binary
 *.woff2 binary
+*.onnx binary
+*.safetensors binary
+*.ogg binary

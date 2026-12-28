@@ -21,7 +21,7 @@ from clipforge.engines.highlights.topics import describe_meaning, find_topics
 from clipforge.engines.highlights.types import Candidate, Headline, HighlightsFile, Story, Wish
 from clipforge.engines.llm.ollama import ModelState, Ollama
 from clipforge.engines.speech import voice
-from clipforge.engines.speech.gpu import MemoryMeter
+from clipforge.engines.speech.gpu import MemoryMeter, has_graphics_card
 from clipforge.engines.speech.models import TOPIC_MODEL, ModelStore
 from clipforge.engines.speech.types import RunReport
 from clipforge.jobs.stages.base import Stage, StageContext
@@ -34,6 +34,13 @@ logger = logging.getLogger(__name__)
 FEWEST_RATED = 0.5
 
 MEASURED_ONLY = "Only measured signals were used."
+
+# Ollama looks for the graphics card once, when it starts. If Windows is still busy
+# then, it gives up and stays on the processor until somebody restarts it.
+WITHOUT_CARD = (
+    "Ollama did not use your graphics card, which takes about five times as long. Right-click "
+    "the Ollama icon beside the clock, choose Quit, open Ollama again, and search again."
+)
 
 
 @dataclass(slots=True)
@@ -164,6 +171,12 @@ def _judge(
             if memory := ollama.memory_use():
                 outcome.device = memory.device
                 outcome.gpu_memory_mb = memory.graphics_bytes // 1024**2
+                if (
+                    memory.graphics_bytes == 0
+                    and context.settings.ai_device != "cpu"
+                    and has_graphics_card()
+                ):
+                    outcome.notes.append(WITHOUT_CARD)
             if rated >= FEWEST_RATED * len(clips):
                 # Twice as many as you want, so that other weights find headlines too.
                 best = choose(clips, weights, 2 * wish.wanted)

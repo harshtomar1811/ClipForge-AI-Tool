@@ -20,6 +20,7 @@ from clipforge.schemas.highlight import (
     ScoreRead,
 )
 from clipforge.services import highlights
+from clipforge.services.framing_views import needs_check
 from clipforge.services.transcripts import list_versions
 
 # Shown on the page, so every score can be understood.
@@ -116,4 +117,6 @@ def read_clip(clip: Clip) -> ClipRead:
         start_ms=clip.start_ms,
         end_ms=clip.end_ms,
         created_at=clip.created_at,
+        is_framed=clip.framing is not None,
+        parts_to_check=sum(needs_check(part) for part in clip.crop_parts),
     )

@@ -121,3 +121,5 @@ class ClipRead(BaseModel):
     start_ms: int
     end_ms: int
     created_at: datetime
+    is_framed: bool = Field(description="The vertical frame is planned.")
+    parts_to_check: int = Field(description="Where ClipForge was not sure about the frame.")

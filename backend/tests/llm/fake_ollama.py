@@ -50,6 +50,7 @@ class FakeOllama:
         # Everything that was asked, in order.
         self.questions: list[dict[str, Any]] = []
         self.is_loaded = False
+        self.misses_the_card = False
         self.port = 0
 
     @property
@@ -64,7 +65,8 @@ class FakeOllama:
                 return 200, {"models": self.models}
             case "GET", "/api/ps":
                 size = 4_600_000_000
-                loaded = {"name": "qwen3.5:4b", "size": size, "size_vram": size}
+                on_card = 0 if self.misses_the_card else size
+                loaded = {"name": "qwen3.5:4b", "size": size, "size_vram": on_card}
                 return 200, {"models": [loaded] if self.is_loaded else []}
             case "POST", "/api/chat":
                 if body["model"] not in {model["name"] for model in self.models}:

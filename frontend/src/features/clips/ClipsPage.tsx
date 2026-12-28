@@ -1,13 +1,6 @@
-import {
-  InfoIcon,
-  PlayIcon,
-  ScissorsIcon,
-  SlidersHorizontalIcon,
-  SparklesIcon,
-  TextIcon,
-} from 'lucide-react'
+import { InfoIcon, ScissorsIcon, SlidersHorizontalIcon, SparklesIcon, TextIcon } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router'
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
 
 import { ApiError } from '@/api/client'
 import {
@@ -17,23 +10,23 @@ import {
   useHighlightOptions,
   useHighlights,
   useRefreshHighlights,
-  type Clip,
   type Decision,
   type HighlightRun,
   type Highlights,
 } from '@/api/highlights'
-import { isActive, useCancelJob, type Job } from '@/api/jobs'
+import { isActive } from '@/api/jobs'
 import { useProject, useProjects, type ProjectDetail } from '@/api/projects'
 import { EmptyState } from '@/components/EmptyState'
 import { ErrorNotice } from '@/components/ErrorNotice'
+import { JobProgress } from '@/components/JobProgress'
 import { PageHeader } from '@/components/PageHeader'
 import { SegmentedControl } from '@/components/SegmentedControl'
 import { Button } from '@/components/ui/button'
 import { Card, CardTitle } from '@/components/ui/card'
 import { Select } from '@/components/ui/input'
-import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
 import { VideoPlayer } from '@/components/VideoPlayer'
+import { AcceptedClips } from '@/features/clips/AcceptedClips'
 import { CandidateCard } from '@/features/clips/CandidateCard'
 import { FindClipsDialog, ModelProblem } from '@/features/clips/FindClipsDialog'
 import { useClipPlayer } from '@/features/clips/useClipPlayer'
@@ -142,7 +135,7 @@ function ProjectClips({
           </>
         )}
       </PageHeader>
-      {isWorking && <WorkInProgress job={job} />}
+      {isWorking && <JobProgress job={job} label="Progress of the search" />}
       {job?.status === 'failed' && job.error_message && (
         <ErrorNotice error={new Error(job.error_message)} />
       )}
@@ -158,31 +151,6 @@ function ProjectClips({
       {!highlights.data && !highlights.isLoading && !isWorking && (
         <NothingYet project={project.data} />
       )}
-    </div>
-  )
-}
-
-function WorkInProgress({ job }: { job: Job }) {
-  const cancel = useCancelJob()
-  const percent = Math.round(job.progress * 100)
-  const isStopping = cancel.isPending || job.cancel_requested
-  return (
-    <div className="flex items-center gap-4 rounded-xl border bg-card p-4 text-sm">
-      <output className="block flex-1 space-y-2">
-        <span className="flex justify-between gap-4">
-          <span>{job.message}</span>
-          <span className="text-muted-foreground tabular-nums">{percent}%</span>
-        </span>
-        <Progress value={percent} aria-label="Progress of the search" />
-      </output>
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={isStopping}
-        onClick={() => cancel.mutate(job.id)}
-      >
-        {isStopping ? 'Stopping' : 'Cancel'}
-      </Button>
     </div>
   )
 }
@@ -214,7 +182,7 @@ function NothingYet({ project }: { project: ProjectDetail }) {
   )
 }
 
-type View = 'suggested' | 'accepted' | 'rejected'
+const VIEWS = ['suggested', 'accepted', 'rejected'] as const
 
 function Suggestions({
   project,
@@ -225,7 +193,9 @@ function Suggestions({
   highlights: Highlights
   onRun: (runId: string) => void
 }) {
-  const [view, setView] = useState<View>('suggested')
+  // In the address, so that the way back from a clip leads to the right list.
+  const [query, setQuery] = useSearchParams()
+  const view = VIEWS.find((name) => name === query.get('view')) ?? 'suggested'
   const { run, candidates } = highlights
   const criteria = useHighlightOptions().data?.criteria ?? []
   const clips = useClips(project.id)
@@ -269,11 +239,14 @@ function Suggestions({
             { value: 'rejected', label: `Rejected ${rejected.length}` },
           ]}
           value={view}
-          onChange={setView}
+          onChange={(next) =>
+            setQuery(next === 'suggested' ? {} : { view: next }, { replace: true })
+          }
         />
         {error && <ErrorNotice error={error} />}
         {view === 'accepted' ? (
           <AcceptedClips
+            project={project}
             clips={clips.data ?? []}
             playing={playing}
             isBusy={isPending}
@@ -333,65 +306,6 @@ function Warnings({ run, project }: { run: HighlightRun; project: ProjectDetail 
         </output>
       )}
     </>
-  )
-}
-
-function AcceptedClips({
-  clips,
-  playing,
-  isBusy,
-  onPlay,
-  onDecide,
-}: {
-  clips: Clip[]
-  playing: string | null
-  isBusy: boolean
-  onPlay: (clip: Clip) => void
-  onDecide: (decision: Decision) => void
-}) {
-  if (clips.length === 0) {
-    return (
-      <p className="py-10 text-center text-sm text-muted-foreground">
-        Accept a suggestion to keep it. Framing, captions and export follow in later versions.
-      </p>
-    )
-  }
-  return (
-    <ul className="space-y-2">
-      {clips.map((clip) => (
-        <li
-          key={clip.id}
-          className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-4"
-        >
-          <Button
-            size="icon"
-            variant="outline"
-            aria-label={`Play ${clip.title}`}
-            aria-pressed={playing === clip.id}
-            onClick={() => onPlay(clip)}
-          >
-            <PlayIcon />
-          </Button>
-          <div className="min-w-48 flex-1">
-            <p className="text-sm font-medium wrap-anywhere">{clip.title}</p>
-            <p className="text-xs text-muted-foreground tabular-nums">
-              {formatDuration(clip.start_ms)} to {formatDuration(clip.end_ms)},{' '}
-              {Math.round((clip.end_ms - clip.start_ms) / 1000)} seconds
-            </p>
-          </div>
-          {clip.candidate_id && (
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={isBusy}
-              onClick={() => onDecide({ action: 'restore', candidateId: clip.candidate_id! })}
-            >
-              Remove
-            </Button>
-          )}
-        </li>
-      ))}
-    </ul>
   )
 }
 

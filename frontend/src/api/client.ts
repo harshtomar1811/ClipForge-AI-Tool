@@ -52,7 +52,7 @@ export function toApiError(status: number, body: unknown) {
 export async function request<Result>(
   path: string,
   options: {
-    method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
+    method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
     body?: unknown
     signal?: AbortSignal
   } = {},

@@ -17,6 +17,7 @@ class JobRead(BaseModel):
     label: str = Field(description="The stage in words.")
     project_id: uuid.UUID | None
     project_title: str | None
+    clip_id: uuid.UUID | None = Field(description="For work on one clip.")
     queue: JobQueue
     status: JobStatus
     progress: float = Field(description="From 0 to 1.")

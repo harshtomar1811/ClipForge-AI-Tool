@@ -2,6 +2,7 @@
 
     projects/<project id>/source    your original video, never changed
     projects/<project id>/work      files made from it, which can be made again
+    projects/<project id>/work/clips/<clip id>   the same, for one clip
     tmp/uploads                     uploads that are still arriving
     tmp/jobs/<job id>               files a running job is still writing
     tmp/deleted                     notes about projects whose files must go
@@ -42,6 +43,12 @@ class Storage:
     def work_path(self, project_id: uuid.UUID, name: str) -> Path:
         return self.project_dir(project_id) / "work" / name
 
+    def clip_path(self, project_id: uuid.UUID, clip_id: uuid.UUID, name: str) -> Path:
+        return self._clip_dir(project_id, clip_id) / name
+
+    def _clip_dir(self, project_id: uuid.UUID, clip_id: uuid.UUID) -> Path:
+        return self.work_path(project_id, "clips") / str(clip_id)
+
     def job_dir(self, job_id: uuid.UUID) -> Path:
         return self.root / "tmp" / "jobs" / str(job_id)
 
@@ -69,6 +76,10 @@ class Storage:
         folder = self.root / "tmp" / "uploads"
         folder.mkdir(parents=True, exist_ok=True)
         return folder / f"{uuid.uuid4().hex}.part"
+
+    def remove_clip(self, project_id: uuid.UUID, clip_id: uuid.UUID) -> None:
+        """Files that are open in the player stay until the project is deleted."""
+        shutil.rmtree(self._clip_dir(project_id, clip_id), ignore_errors=True)
 
     def remove_job_dir(self, job_id: uuid.UUID) -> None:
         shutil.rmtree(self.job_dir(job_id), ignore_errors=True)

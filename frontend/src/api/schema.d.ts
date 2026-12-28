@@ -55,6 +55,138 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/clips/{clip_id}/check-video": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Draw what ClipForge saw and decided */
+        post: operations["make_check_video"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clips/{clip_id}/check-video/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Play or download the check video */
+        get: operations["read_check_video"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clips/{clip_id}/crop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the vertical frame of a clip */
+        get: operations["get_crop"];
+        /**
+         * Choose the layout of one part yourself
+         * @description Your choice is never replaced by a later automatic run.
+         */
+        put: operations["put_crop"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clips/{clip_id}/reframe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Frame one clip
+         * @description Tracks the faces and plans the windows. Parts that you changed or checked stay.
+         */
+        post: operations["reframe"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crop-parts/{part_id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark a part as right
+         * @description Checked parts are protected, and `evaluate-framing` counts them.
+         */
+        post: operations["check_part"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crop-parts/{part_id}/cut": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make two parts out of one */
+        post: operations["cut_part"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crop-parts/{part_id}/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Go back to the automatic choice
+         * @description For the whole shot around this part.
+         */
+        post: operations["reset_part"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -418,6 +550,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/reframe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Frame all clips that have no frame yet */
+        post: operations["reframe_all"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/transcribe": {
         parameters: {
             query?: never;
@@ -570,7 +719,7 @@ export interface components {
          * AssetKind
          * @enum {string}
          */
-        AssetKind: "source" | "steady" | "audio" | "preview" | "thumbnail" | "words" | "speakers" | "transcript";
+        AssetKind: "source" | "steady" | "audio" | "preview" | "thumbnail" | "words" | "speakers" | "transcript" | "shots";
         /**
          * AssetRead
          * @description A file of a project, as the web page sees it.
@@ -635,6 +784,11 @@ export interface components {
          * @enum {string}
          */
         CandidateStatus: "suggested" | "accepted" | "rejected";
+        /** CheckRequest */
+        CheckRequest: {
+            /** Is Checked */
+            is_checked: boolean;
+        };
         /**
          * CheckStatus
          * @enum {string}
@@ -656,6 +810,16 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /**
+             * Is Framed
+             * @description The vertical frame is planned.
+             */
+            is_framed: boolean;
+            /**
+             * Parts To Check
+             * @description Where ClipForge was not sure about the frame.
+             */
+            parts_to_check: number;
             /** Start Ms */
             start_ms: number;
             /** Title */
@@ -683,6 +847,56 @@ export interface components {
              */
             weight: number;
         };
+        /** CropRead */
+        CropRead: {
+            /**
+             * Check Video At
+             * @description When the check video was made.
+             */
+            check_video_at: string | null;
+            /**
+             * Clip Id
+             * Format: uuid
+             */
+            clip_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** End Ms */
+            end_ms: number;
+            /** Faces */
+            faces: components["schemas"]["FaceRead"][];
+            /** Height */
+            height: number;
+            /** Parts */
+            parts: components["schemas"]["PartRead"][];
+            /** People */
+            people: components["schemas"]["PersonRead"][];
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            report: components["schemas"]["RunReport"];
+            /** Shots */
+            shots: components["schemas"]["Shot"][];
+            /** Start Ms */
+            start_ms: number;
+            /** Title */
+            title: string;
+            /** Width */
+            width: number;
+        };
+        /** CutRequest */
+        CutRequest: {
+            /**
+             * Time Ms
+             * @description Counted from the start of the video.
+             */
+            time_ms: number;
+        };
         /** ErrorBody */
         ErrorBody: {
             error: components["schemas"]["ErrorDetail"];
@@ -705,6 +919,33 @@ export interface components {
          * @enum {string}
          */
         ExportFormat: "txt" | "json" | "srt" | "vtt";
+        /**
+         * FaceRead
+         * @description Where one face is, a few times a second.
+         */
+        FaceRead: {
+            /**
+             * Boxes
+             * @description x, y, width and height, as parts of the picture.
+             */
+            boxes: [
+                number,
+                number,
+                number,
+                number
+            ][];
+            /** Person */
+            person: number;
+            /** Start Ms */
+            start_ms: number;
+            /** Step Ms */
+            step_ms: number;
+            /**
+             * Talking
+             * @description How likely this face speaks, from 0 to 1.
+             */
+            talking: number[];
+        };
         /**
          * Fact
          * @description One labelled value, such as "Free memory: 9.1 GB".
@@ -823,6 +1064,11 @@ export interface components {
             /** Cancel Requested */
             cancel_requested: boolean;
             /**
+             * Clip Id
+             * @description For work on one clip.
+             */
+            clip_id: string | null;
+            /**
              * Created At
              * Format: date-time
              */
@@ -879,6 +1125,11 @@ export interface components {
          */
         Language: "en" | "hi" | "hinglish";
         /**
+         * Layout
+         * @enum {string}
+         */
+        Layout: "single" | "split" | "fit" | "centre";
+        /**
          * LinkImport
          * @description A pasted link.
          */
@@ -932,6 +1183,103 @@ export interface components {
          * @enum {string}
          */
         MarkKind: "silence" | "unclear";
+        /**
+         * PartChange
+         * @description Your layout for one part.
+         */
+        PartChange: {
+            layout: components["schemas"]["Layout"];
+            /**
+             * Part Id
+             * Format: uuid
+             */
+            part_id: string;
+            /**
+             * People
+             * @description For single and split.
+             * @default []
+             */
+            people: number[];
+            /**
+             * X
+             * @description For centre: the middle.
+             */
+            x?: number | null;
+            /** Y */
+            y?: number | null;
+        };
+        /**
+         * PartRead
+         * @description A piece of the clip with one layout.
+         */
+        PartRead: {
+            /** Confidence */
+            confidence: number;
+            /** End Ms */
+            end_ms: number;
+            /**
+             * Explanation
+             * @description The reason in words.
+             */
+            explanation: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Checked */
+            is_checked: boolean;
+            /** Is Manual */
+            is_manual: boolean;
+            layout: components["schemas"]["Layout"];
+            /**
+             * Needs Check
+             * @description ClipForge is not sure, and nobody has looked yet.
+             */
+            needs_check: boolean;
+            /** People */
+            people: number[];
+            reason: components["schemas"]["Reason"];
+            /** Start Ms */
+            start_ms: number;
+            /**
+             * Visible
+             * @description Who can be seen in this part.
+             */
+            visible: number[];
+            /** Windows */
+            windows: components["schemas"]["Window"][];
+        };
+        /**
+         * PersonRead
+         * @description Somebody in this clip. The number has no meaning outside of it.
+         */
+        PersonRead: {
+            /**
+             * Has Voice
+             * @description ClipForge knows which voice belongs to this face.
+             */
+            has_voice: boolean;
+            /**
+             * Name
+             * @description The name of the voice, or "Person 1".
+             */
+            name: string;
+            /** Number */
+            number: number;
+        };
+        /**
+         * Point
+         * @description Where the upper left corner of a window is at one moment.
+         */
+        Point: {
+            /** Time Ms */
+            time_ms: number;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
         /** ProjectDetail */
         ProjectDetail: {
             /** Assets */
@@ -1079,6 +1427,12 @@ export interface components {
             rating: number;
         };
         /**
+         * Reason
+         * @description Why a part got its layout. The page shows a sentence for each.
+         * @enum {string}
+         */
+        Reason: "one_person" | "speaker" | "group" | "both_talk" | "no_face" | "screen" | "unclear" | "small_faces" | "manual";
+        /**
          * RunRead
          * @description One search, and how it was done.
          */
@@ -1221,6 +1575,18 @@ export interface components {
              * @default cpu
              */
             queue: components["schemas"]["JobQueue"];
+        };
+        /** Shot */
+        Shot: {
+            /** End Ms */
+            end_ms: number;
+            /**
+             * Is Screen
+             * @default false
+             */
+            is_screen: boolean;
+            /** Start Ms */
+            start_ms: number;
         };
         /**
          * SourceOptions
@@ -1440,6 +1806,21 @@ export interface components {
              */
             standalone: number;
         };
+        /**
+         * Window
+         * @description A window that moves over the picture. Its size stays the same.
+         *
+         *     Between two points it moves in a straight line. Before the first and after the last
+         *     one it stands still.
+         */
+        Window: {
+            /** Height */
+            height: number;
+            /** Points */
+            points: components["schemas"]["Point"][];
+            /** Width */
+            width: number;
+        };
         /** WordRead */
         WordRead: {
             /**
@@ -1566,6 +1947,339 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CandidateRead"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    make_check_video: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    read_check_video: {
+        parameters: {
+            query?: {
+                /** @description Save the file instead of playing it. */
+                download?: boolean;
+            };
+            header?: never;
+            path: {
+                clip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_crop: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CropRead"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    put_crop: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CropRead"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    reframe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    check_part: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                part_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CropRead"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    cut_part: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                part_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CutRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CropRead"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    reset_part: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                part_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CropRead"];
                 };
             };
             /** @description Client Error */
@@ -2464,6 +3178,46 @@ export interface operations {
         };
     };
     prepare_project: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    reframe_all: {
         parameters: {
             query?: never;
             header?: never;

@@ -27,6 +27,8 @@ class AssetKind(StrEnum):
     WORDS = "words"
     SPEAKERS = "speakers"
     TRANSCRIPT = "transcript"
+    # The camera cuts.
+    SHOTS = "shots"
 
 
 class MediaAsset(Base):

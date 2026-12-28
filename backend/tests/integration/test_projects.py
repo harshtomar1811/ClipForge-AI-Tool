@@ -1,7 +1,7 @@
 """Projects through the API, with real files, real FFmpeg and real child processes.
 
-These tests are about files. The steps for speech are left out here, and
-test_transcripts.py covers them.
+These tests are about files. The steps for speech and for camera cuts are left out here.
+test_transcripts.py and test_framing.py cover them.
 """
 
 import asyncio
@@ -41,7 +41,8 @@ def sent(monkeypatch: pytest.MonkeyPatch) -> list[uuid.UUID]:
 
 @pytest.fixture(autouse=True)
 def _no_speech(monkeypatch: pytest.MonkeyPatch) -> None:
-    steps = tuple(step for step in pipeline.STEPS if step.stage not in pipeline.SPEECH_STAGES)
+    left_out = {*pipeline.SPEECH_STAGES, "shots"}
+    steps = tuple(step for step in pipeline.STEPS if step.stage not in left_out)
     for module in (pipeline, projects, views):
         monkeypatch.setattr(module, "STEPS", steps)
 

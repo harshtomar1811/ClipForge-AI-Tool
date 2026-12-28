@@ -29,8 +29,8 @@ from clipforge.schemas.project import ProjectStatus
 from clipforge.schemas.transcript import SpeechOptions
 from clipforge.services import jobs as job_service
 from clipforge.services.assets import describe_video
-from clipforge.services.highlights import STAGE as HIGHLIGHTS
 from clipforge.services.pipeline import (
+    SIDE_STAGES,
     SPEECH_STAGES,
     STEPS,
     Pipeline,
@@ -47,7 +47,7 @@ def _has_job(*statuses: JobStatus) -> ColumnElement[bool]:
 def _has_preparation(*statuses: JobStatus) -> ColumnElement[bool]:
     """A failed search for clips does not make the video itself unusable."""
     return exists().where(
-        Job.project_id == Project.id, Job.status.in_(statuses), Job.stage != HIGHLIGHTS
+        Job.project_id == Project.id, Job.status.in_(statuses), Job.stage.not_in(SIDE_STAGES)
     )
 
 

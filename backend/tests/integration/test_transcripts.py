@@ -83,7 +83,7 @@ def test_an_upload_becomes_a_transcript(
     assert "speakers" not in _steps(project)
     assert client.get(f"{address}/transcript").status_code == 404
 
-    assert work() == 5
+    assert work() == 6
     project = client.get(address).json()
     assert (project["status"], project["error_message"]) == ("ready", None)
     assert project["has_transcript"] is True

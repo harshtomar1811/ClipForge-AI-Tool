@@ -146,6 +146,8 @@ describe('the generated clips', () => {
           start_ms: 30_000,
           end_ms: 55_000,
           created_at: '2026-12-27T12:00:00Z',
+          is_framed: false,
+          parts_to_check: 0,
         })
         return { body: { ...highlights.candidates[0], status: 'accepted' } }
       },
