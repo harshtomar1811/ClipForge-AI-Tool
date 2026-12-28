@@ -39,6 +39,7 @@ class SegmentRead(BaseModel):
     text: str
     original_text: str
     is_checked: bool
+    is_starred: bool
     words: list[WordRead]
 
 
@@ -86,6 +87,22 @@ class SegmentUpdate(BaseModel):
         if self.text is None and self.speaker_id is None and self.is_checked is None:
             raise ValueError("Send at least one change.")
         return self
+
+
+class StarRequest(BaseModel):
+    """Mark a moment that you would publish."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    is_starred: bool
+    through: uuid.UUID | None = Field(
+        default=None, description="Another sentence. All sentences in between change too."
+    )
+
+
+class StarsChanged(BaseModel):
+    is_starred: bool
+    segment_ids: list[uuid.UUID]
 
 
 class SegmentChanged(BaseModel):

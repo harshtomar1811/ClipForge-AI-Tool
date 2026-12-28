@@ -38,6 +38,7 @@ from clipforge.engines.media.youtube import find_video_id
 from clipforge.engines.speech.models import SPEAKER_MODEL, ModelStore
 from clipforge.engines.speech.types import Language, TranscriptFile
 from clipforge.schemas.media import AssetResult, SourceFacts
+from clipforge.services import highlights
 from clipforge.services import jobs as job_service
 from clipforge.services.transcripts import save_transcript
 from clipforge.storage.files import Storage
@@ -185,7 +186,10 @@ STEPS = (
 
 SPEECH_STAGES = ("transcribe", "speakers", "transcript")
 
-LABELS = {step.stage: step.label for step in STEPS} | {"self_test": "Self-test"}
+LABELS = {step.stage: step.label for step in STEPS} | {
+    "self_test": "Self-test",
+    highlights.STAGE: "Find the best moments",
+}
 
 
 def look_at(settings: Settings, project: Project, assets: Assets) -> Situation:
@@ -234,6 +238,10 @@ class Pipeline:
         """Save what a stage made, and create the jobs that were waiting for it."""
         job = job_service.get_job(session, job_id)
         if job.project_id is None:
+            return []
+        if stage == highlights.STAGE:
+            # You start this search yourself. It is not part of preparing a video.
+            highlights.save_highlights(session, self.storage, job, result)
             return []
         project = session.get_one(Project, job.project_id)
         step = next(step for step in STEPS if step.stage == stage)

@@ -63,6 +63,11 @@ WORD_FILLERS = {
 }
 
 
+def ends_sentence(word: str) -> bool:
+    """Does this word end with a full stop, a question mark or something similar?"""
+    return bool(_END.search(word))
+
+
 def assign_speakers(words: Sequence[Word], turns: Sequence[Turn]) -> list[int | None]:
     """Give each word the speaker whose turn covers most of it."""
     speakers: list[int | None] = []

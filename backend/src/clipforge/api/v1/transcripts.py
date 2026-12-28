@@ -16,9 +16,12 @@ from clipforge.schemas.transcript import (
     SegmentUpdate,
     SpeakerRead,
     SpeakerUpdate,
+    StarRequest,
+    StarsChanged,
     TranscriptRead,
     TranscriptRequest,
 )
+from clipforge.services import highlights as highlight_service
 from clipforge.services import projects as project_service
 from clipforge.services import transcripts as transcript_service
 from clipforge.services.subtitles import ExportFormat, export_transcript
@@ -108,6 +111,15 @@ def update_segment(
         segment.is_checked = change.is_checked
     session.commit()
     return SegmentChanged(segment=read_segment(segment), accuracy=read_accuracy(segment.transcript))
+
+
+@router.post("/transcript/segments/{segment_id}/star", summary="Mark a moment you would publish")
+def star_segments(segment_id: uuid.UUID, request: StarRequest, session: SessionDep) -> StarsChanged:
+    segment = transcript_service.get_segment(session, segment_id)
+    changed = highlight_service.star_sentences(
+        session, segment, request.through, is_starred=request.is_starred
+    )
+    return StarsChanged(is_starred=request.is_starred, segment_ids=[s.id for s in changed])
 
 
 @router.patch("/speakers/{speaker_id}", summary="Give a speaker a name")

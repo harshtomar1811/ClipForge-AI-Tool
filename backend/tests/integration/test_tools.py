@@ -9,8 +9,10 @@ from pathlib import Path
 import pytest
 
 from clipforge.core.config import Settings
-from clipforge.db.models import MediaAsset, Project, SourceType
+from clipforge.db.models import ClipCandidate, HighlightRun, MediaAsset, Project, SourceType
 from clipforge.db.session import session_scope
+from clipforge.engines.highlights.score import Weights
+from clipforge.engines.highlights.types import Criterion
 from clipforge.engines.speech.types import (
     Language,
     Segment,
@@ -20,7 +22,8 @@ from clipforge.engines.speech.types import (
     Word,
 )
 from clipforge.services.transcripts import get_transcript, save_transcript
-from clipforge.tools import check_ai, evaluate, models
+from clipforge.tools import check_ai, check_clips, evaluate, evaluate_clips, models
+from llm.fake_ollama import FakeOllama
 from media import make
 from speech.mini_models import SENTENCE
 
@@ -151,3 +154,108 @@ def test_a_full_disk_stops_the_download(
     )
     assert models.main() == 1
     assert "only 12 GB are free" in capsys.readouterr().out
+
+
+def test_check_clips_writes_a_report_that_can_be_judged(
+    settings: Settings,
+    ollama: FakeOllama,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    report = tmp_path / "clips-check.md"
+    monkeypatch.setattr(check_clips, "REPORT", report)
+    monkeypatch.setattr(sys, "argv", ["check-clips"])
+    check_clips.main()
+    text = report.read_text(encoding="utf-8")
+    for name in ("English", "Hindi", "Hinglish"):
+        assert f"| {name}: good moments among the first" in text
+        assert f"## {name}" in text
+    assert "Spoken instructions are ignored | average rating" in text
+    assert "| Graphics memory is free afterwards | yes | yes | Passed |" in text
+    assert "- Headline (model): " in text and "- Headline (speaker): " in text
+
+    # A model that talks nonsense must never pass.
+    ollama.behave = lambda *_: "I like all of them!"
+    assert check_clips.main() == 1
+    assert "Only measured signals were used. | gives usable answers | Failed |" in report.read_text(
+        encoding="utf-8"
+    )
+
+
+def test_check_clips_needs_ollama(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(sys, "argv", ["check-clips"])
+    assert check_clips.main() == 1
+    assert "Ollama is not running" in capsys.readouterr().out
+
+
+@pytest.mark.usefixtures("database")
+def test_evaluate_clips_compares_with_your_stars(
+    settings: Settings, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    report = tmp_path / "clip-suggestions.md"
+    monkeypatch.setattr(evaluate_clips, "REPORT", report)
+    assert evaluate_clips.main() == 1  # Nothing is marked yet.
+
+    segments = [
+        Segment(
+            start_ms=n * 10_000,
+            end_ms=n * 10_000 + 9_000,
+            speaker=0,
+            text=f"Sentence {n}.",
+            confidence=1,
+            words=[
+                TranscriptWord(
+                    text="Yes.", start_ms=n * 10_000, end_ms=n * 10_000 + 9_000, confidence=1
+                )
+            ],
+        )
+        for n in range(30)
+    ]
+    made = TranscriptFile(
+        language=Language.ENGLISH,
+        duration_ms=300_000,
+        speakers=1,
+        segments=segments,
+        marks=[],
+        runs=[],
+    )
+    with session_scope() as session:
+        project = Project(title="A | B", source_type=SourceType.UPLOAD, source_name="x.mp4")
+        session.add(project)
+        session.flush()
+        transcript = save_transcript(session, project, made)
+        session.flush()
+        rows = get_transcript(session, project.id).segments
+        for index in (2, 3, 4, 10, 11, 20):
+            rows[index].is_starred = True
+        ids = project.id, transcript.id
+    assert evaluate_clips.main() == 1  # There are stars, but no suggestions.
+
+    good = {c.value: 0.9 for c in Criterion}
+    bad = {c.value: 0.1 for c in Criterion}
+    with session_scope() as session:
+        run = HighlightRun(
+            **{"project_id": ids[0], "transcript_id": ids[1], "prompt_version": "1"},
+            **{"min_ms": 15_000, "max_ms": 90_000, "wanted": 10, "possible": 9},
+            weights=Weights().model_dump(),
+        )
+        for position, (start, end, rating) in enumerate(
+            # The first two moments, half of nothing, and one that nobody marked.
+            [(20, 49, 5), (105, 125, 4), (190, 206, 3), (250, 280, 2)]
+        ):
+            run.candidates.append(
+                ClipCandidate(
+                    **{"position": position, "text": "", "reason": "", "total": 0.0},
+                    **{"start_ms": start * 1000, "end_ms": end * 1000},
+                    measured=bad if rating > 3 else good,
+                    ratings={"hook": {"rating": rating, "quote": "Yes."}},
+                )
+            )
+        session.add(run)
+    assert evaluate_clips.main() == 0
+    text = report.read_text(encoding="utf-8")
+    assert "| A / B | en | 3 | 3 of 4 | 3 of 3 | 3 |" in text
+    assert "Not reached yet" in text  # It needs three videos.
+    assert "Fewer than 8 moments" in text

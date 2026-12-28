@@ -1,4 +1,4 @@
-import { CheckIcon, PencilIcon, PlayIcon } from 'lucide-react'
+import { CheckIcon, PencilIcon, PlayIcon, StarIcon } from 'lucide-react'
 import { Fragment, memo, useEffect, useRef, useState } from 'react'
 
 import type { Segment, Speaker, Word } from '@/api/transcripts'
@@ -19,6 +19,8 @@ type SegmentRowProps = {
   playing: number
   onPlay: (milliseconds: number) => void
   onChange: (segmentId: string, change: SegmentChange) => Promise<unknown>
+  // `toHere`: everything from the last star to this sentence.
+  onStar: (segment: Segment, toHere: boolean) => void
 }
 
 /** One sentence. Click a word to listen to it, or the pencil to correct the text. */
@@ -28,6 +30,7 @@ export const SegmentRow = memo(function SegmentRow({
   playing,
   onPlay,
   onChange,
+  onStar,
 }: SegmentRowProps) {
   const [draft, setDraft] = useState<string | null>(null)
   const row = useRef<HTMLLIElement>(null)
@@ -45,6 +48,7 @@ export const SegmentRow = memo(function SegmentRow({
       className={cn(
         'scroll-my-24 rounded-lg px-3 py-2.5 transition-colors [contain-intrinsic-size:auto_5rem] [content-visibility:auto]',
         isPlaying ? 'bg-accent' : 'hover:bg-muted/50',
+        segment.is_starred && 'shadow-[inset_3px_0_0_var(--warning)]',
       )}
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
@@ -82,6 +86,17 @@ export const SegmentRow = memo(function SegmentRow({
           )
         )}
         <span className="ml-auto flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 px-2"
+            aria-pressed={segment.is_starred}
+            title="You would publish this moment. Hold Shift to mark everything up to here."
+            onClick={(event) => onStar(segment, event.shiftKey)}
+          >
+            <StarIcon className={segment.is_starred ? 'fill-warning text-warning' : undefined} />
+            <span className="sr-only">Star</span>
+          </Button>
           <Button
             variant="ghost"
             size="sm"

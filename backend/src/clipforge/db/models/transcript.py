@@ -15,6 +15,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     Uuid,
+    false,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -103,6 +104,8 @@ class TranscriptSegment(Base):
     confidence: Mapped[float] = mapped_column(Float)
     # You listened to this sentence, and the text is right now.
     is_checked: Mapped[bool] = mapped_column(Boolean, default=False)
+    # You would publish this moment. Used to measure how good the suggestions are.
+    is_starred: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
 
     transcript: Mapped[Transcript] = relationship(back_populates="segments")
     speaker: Mapped[Speaker | None] = relationship()

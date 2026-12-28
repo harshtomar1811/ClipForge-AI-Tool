@@ -12,6 +12,7 @@ from clipforge.db.base import Base, one_of
 from clipforge.db.types import UtcDateTime, utc_now
 
 if TYPE_CHECKING:
+    from clipforge.db.models.highlight import Clip, HighlightRun
     from clipforge.db.models.job import Job
     from clipforge.db.models.media_asset import MediaAsset
     from clipforge.db.models.transcript import Transcript
@@ -61,4 +62,16 @@ class Project(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
         order_by="Transcript.version",
+    )
+    highlight_runs: Mapped[list["HighlightRun"]] = relationship(
+        back_populates="project",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="HighlightRun.created_at",
+    )
+    clips: Mapped[list["Clip"]] = relationship(
+        back_populates="project",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="Clip.start_ms",
     )

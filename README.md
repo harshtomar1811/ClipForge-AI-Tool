@@ -3,9 +3,10 @@
 Turns long videos into short vertical clips, on your own computer. Free, no
 watermark, no subscription.
 
-**Status: Task 3 of 10.** You can add videos, by upload or by YouTube link, and
+**Status: Task 4 of 10.** You can add videos, by upload or by YouTube link, and
 play them. ClipForge writes down every word with its time and speaker, in English,
-Hindi or Hinglish. You can correct the text and export it. Clips start with Task 4.
+Hindi or Hinglish. It then suggests the best moments, with a score, a reason and
+headlines. You accept or reject them. Vertical video files come with Tasks 5 and 6.
 
 ## Start
 
@@ -14,8 +15,14 @@ You need Windows 10 or 11. Open PowerShell in this folder.
 ```powershell
 .\clipforge check    # lists missing programs and how to install them
 .\clipforge setup    # installs packages, once
-.\clipforge models   # downloads the speech models, once, about 10 GB
+.\clipforge models   # downloads the AI models, once, about 14 GB
 .\clipforge start    # starts everything and opens http://127.0.0.1:5173
+```
+
+The language model runs in Ollama, a free program. Install it before `models`:
+
+```powershell
+winget install --exact --id Ollama.Ollama
 ```
 
 `Ctrl+C` stops everything. If Windows asks `Terminate batch job (Y/N)?`, type `Y`.
@@ -25,9 +32,11 @@ You need Windows 10 or 11. Open PowerShell in this folder.
 | `.\clipforge check` | Looks at the computer. Changes nothing. |
 | `.\clipforge setup` | Installs packages. Run again after an update. |
 | `.\clipforge start` | Starts Redis, updates the database, runs the app. |
-| `.\clipforge models` | Downloads the speech models. `--list` shows what is installed. |
+| `.\clipforge models` | Downloads the AI models. `--list` shows what is installed. |
 | `.\clipforge check-ai` | Tests the speech models on this computer and writes `reports\ai-check.md`. |
 | `.\clipforge evaluate` | Compares speech models on the sentences you checked. Writes `reports\speech-models.md`. |
+| `.\clipforge check-clips` | Tests the language model on sample talks and writes `reports\clips-check.md`. |
+| `.\clipforge evaluate-clips` | Compares the suggestions with the moments you marked. Writes `reports\clip-suggestions.md`. |
 | `.\clipforge test` | Runs every check and test. |
 | `.\clipforge types` | Updates the TypeScript types after an API change. |
 | `.\clipforge update-links` | Gets the newest yt-dlp when YouTube links stop working. |
@@ -42,6 +51,7 @@ environment in the data folder, outside OneDrive.
 backend/    Python: API, workers, database
 frontend/   React: the page in the browser
 scripts/    the commands above
+config/     settings you may change, such as the weights of the score
 ```
 
 Videos, database, logs and the Python environment are in `C:\ClipForgeData`.
@@ -55,7 +65,7 @@ The API describes itself at http://127.0.0.1:8000/docs while the app runs.
 | --- | --- |
 | `projects\ID\source` | Your original video. It is never changed. |
 | `projects\ID\work` | Files made from it: sound, preview, picture. They can be made again. |
-| `models` | The speech models. |
+| `models` | The speech and topic models. Ollama keeps the language model in its own folder. |
 | `tmp` | Files that are still being written. |
 
 Delete projects in the app, not in this folder. The app also removes their rows
@@ -88,6 +98,30 @@ The `speakers` model is free, but you must ask for access once:
 
 Without it, everything still works, but all text belongs to one speaker.
 
+## Finding clips
+
+Open a transcript and choose **Find clips**. ClipForge measures every possible
+clip, and the language model reads the most promising ones. The page **Generated
+clips** shows the result.
+
+| Name | Used for | Download | Licence |
+| --- | --- | --- | --- |
+| `qwen3.5:4b` | Rating clips and writing headlines, in Ollama | 3 to 4 GB | Apache 2.0 |
+| `topics` | Finding where the topic changes | 0.5 GB | MIT |
+
+- The score says how well a clip answers eight questions. It does not predict views.
+- `config/highlights.toml` holds the usual weight of each question. **What matters
+  most** on the page changes them for one search, without asking the model again.
+- Without Ollama, clips are chosen by measured signals only. The page says so.
+- Everything stays on this computer. ClipForge only talks to a local Ollama and
+  refuses its cloud models.
+
+To measure the suggestions, mark the moments you would publish with the star in the
+transcript, in three videos with at least 8 moments each. Do this before you look at
+the suggestions. Then search for clips and run `.\clipforge evaluate-clips`.
+
+## Without a graphics card
+
 `CLIPFORGE_AI_DEVICE=cpu` in `.env` switches the graphics card off. That is much
 slower. When the graphics card runs out of memory, ClipForge does this by itself.
 
@@ -107,6 +141,9 @@ writes a log in `C:\ClipForgeData\logs`, one JSON object per line.
 | `The speech model for this choice is not installed yet` | Run `.\clipforge models`. |
 | The transcript used the processor, not the graphics card | Run `.\clipforge setup`, then read the line `Speech models` on the status page. |
 | `The graphics card ran out of memory` in the notes of a transcript | Close games and other programs that use the graphics card. |
+| `Ollama is not running` | Open Ollama from the Start menu. Then search again. |
+| `Ollama ... is older than 0.31.2` | Run `winget upgrade --exact --id Ollama.Ollama`. |
+| `The language model qwen3.5:4b is not installed` | Run `.\clipforge models language`. |
 | `EPERM` or `EBUSY` during setup | OneDrive is holding a file. Pause syncing and run setup again. |
 
 ## Licence

@@ -31,6 +31,8 @@ class SpeechModel:
     needs_conversion: bool = False
     # Its maker wants you to accept conditions first.
     needs_token: bool = False
+    # Which files to download, if not the usual ones.
+    files: tuple[str, ...] = ()
 
 
 TRANSCRIPTION_MODELS = {
@@ -100,10 +102,31 @@ SPEAKER_MODEL = SpeechModel(
     needs_token=True,
 )
 
-ALL_MODELS = {**TRANSCRIPTION_MODELS, SPEAKER_MODEL.name: SPEAKER_MODEL}
+# Not a speech model, but installed in the same way: it compares the meaning of
+# sentences, to find where a new topic begins.
+TOPIC_MODEL = SpeechModel(
+    name="topics",
+    title="Multilingual E5 small",
+    repository="intfloat/multilingual-e5-small",
+    download_gb=0.5,
+    licence="MIT",
+    files=(
+        "config.json",
+        "model.safetensors",
+        "sentencepiece.bpe.model",
+        "special_tokens_map.json",
+        "tokenizer*.json",
+    ),
+)
+
+ALL_MODELS = {
+    **TRANSCRIPTION_MODELS,
+    SPEAKER_MODEL.name: SPEAKER_MODEL,
+    TOPIC_MODEL.name: TOPIC_MODEL,
+}
 
 # Installed by `.\clipforge models`. The others are only for comparisons.
-DEFAULT_MODELS = ("turbo", "small", "hinglish", "hindi", "speakers")
+DEFAULT_MODELS = ("turbo", "small", "hinglish", "hindi", "speakers", "topics")
 
 # Which models can write which language. The first one is the default.
 CANDIDATES = {
@@ -138,7 +161,7 @@ class ModelStore:
         if not self.is_installed(name):
             raise EngineError(
                 "model_missing",
-                f"The speech model {ALL_MODELS[name].title} is not installed. "
+                f"The model {ALL_MODELS[name].title} is not installed. "
                 f"Run .\\clipforge models {name}, then try again.",
             )
         return self.path(name)

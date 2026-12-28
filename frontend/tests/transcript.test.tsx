@@ -32,6 +32,7 @@ function makeSegment(
     text,
     original_text: text,
     is_checked: false,
+    is_starred: false,
     words,
     ...changes,
   }
@@ -164,6 +165,36 @@ describe('the transcript page', () => {
     await user.type(screen.getByLabelText('Search in the transcript'), 'KARENGE')
     await waitFor(() => expect(screen.queryByText('laptop')).not.toBeInTheDocument())
     expect(screen.getByText('karenge.')).toBeInTheDocument()
+  })
+
+  it('marks a moment from the first star to the last one', async () => {
+    const user = userEvent.setup()
+    const sent: unknown[] = []
+    fakeApi({
+      [getProject]: () => ({ body: project }),
+      [getTranscript]: () => ({ body: makeTranscript() }),
+      'POST /transcript/segments/s1/star': (body) => {
+        sent.push(body)
+        return { body: { is_starred: true, segment_ids: ['s1'] } }
+      },
+      'POST /transcript/segments/s2/star': (body) => {
+        sent.push(body)
+        return { body: { is_starred: true, segment_ids: ['s1', 's2'] } }
+      },
+    })
+    renderApp(`${address}/transcript`)
+    await screen.findByText('laptop')
+    await user.click(within(rowOf('karenge.')).getByRole('button', { name: 'Star' }))
+    await user.keyboard('{Shift>}')
+    await user.click(within(rowOf('laptop')).getByRole('button', { name: 'Star' }))
+    await user.keyboard('{/Shift}')
+    expect(sent).toEqual([
+      { is_starred: true, through: null },
+      { is_starred: true, through: 's1' },
+    ])
+    const stars = await screen.findAllByRole('button', { name: 'Star', pressed: true })
+    expect(stars).toHaveLength(2)
+    expect(screen.getByText('moment marked')).toBeInTheDocument()
   })
 
   it('exports the version you look at', async () => {

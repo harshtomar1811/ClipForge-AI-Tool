@@ -192,3 +192,32 @@ def _save_checkpoint(model: Any, folder: Path) -> None:
     }
     model.on_save_checkpoint(checkpoint)
     torch.save(checkpoint, folder / "pytorch_model.bin")
+
+
+def make_topics(folder: Path) -> Path:
+    """A tiny model that turns sentences into numbers. It knows single letters."""
+    import torch
+    from tokenizers import Tokenizer, models, pre_tokenizers, processors
+    from transformers import BertConfig, BertModel, PreTrainedTokenizerFast
+
+    letters = "abcdefghijklmnopqrstuvwxyz:."
+    names = ["[PAD]", "[UNK]", "[CLS]", "[SEP]", *letters, *(f"##{c}" for c in letters)]
+    vocabulary = {name: index for index, name in enumerate(names)}
+    tokenizer = Tokenizer(models.WordPiece(vocabulary, unk_token="[UNK]"))
+    tokenizer.pre_tokenizer = pre_tokenizers.Whitespace()
+    tokenizer.post_processor = processors.TemplateProcessing(
+        single="[CLS] $A [SEP]", special_tokens=[("[CLS]", 2), ("[SEP]", 3)]
+    )
+    PreTrainedTokenizerFast(
+        tokenizer_object=tokenizer,
+        **{"pad_token": "[PAD]", "unk_token": "[UNK]", "cls_token": "[CLS]", "sep_token": "[SEP]"},
+    ).save_pretrained(folder)
+    torch.manual_seed(1)
+    BertModel(
+        BertConfig(
+            vocab_size=len(names),
+            **{"hidden_size": 16, "num_hidden_layers": 1, "num_attention_heads": 2},
+            **{"intermediate_size": 32, "max_position_embeddings": 512},
+        )
+    ).save_pretrained(folder)
+    return folder

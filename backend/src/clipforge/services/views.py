@@ -26,6 +26,7 @@ from clipforge.schemas.transcript import (
     TranscriptRead,
     WordRead,
 )
+from clipforge.services import highlights
 from clipforge.services.pipeline import LABELS, STEPS, look_at
 from clipforge.services.transcripts import measure_accuracy
 
@@ -82,7 +83,14 @@ def read_project(settings: Settings, project: Project, status: ProjectStatus) ->
     thumbnail = assets.get(AssetKind.THUMBNAIL)
     preview = assets.get(AssetKind.PREVIEW)
     steps = _steps(settings, project, assets)
-    failed = next((job for job in project.jobs if job.status == JobStatus.FAILED), None)
+    failed = next(
+        (
+            job
+            for job in project.jobs
+            if job.status == JobStatus.FAILED and job.stage != highlights.STAGE
+        ),
+        None,
+    )
     return ProjectRead(
         id=project.id,
         title=project.title,
@@ -131,6 +139,7 @@ def read_segment(segment: TranscriptSegment) -> SegmentRead:
         text=segment.text,
         original_text=segment.original_text,
         is_checked=segment.is_checked,
+        is_starred=segment.is_starred,
         words=[
             WordRead(
                 text=word.text,

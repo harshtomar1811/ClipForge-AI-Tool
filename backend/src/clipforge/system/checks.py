@@ -23,6 +23,7 @@ from clipforge.db.migrations import applied_revision, latest_revision
 from clipforge.db.models import JobQueue
 from clipforge.db.session import get_engine
 from clipforge.db.types import utc_now
+from clipforge.engines.llm.ollama import Ollama
 from clipforge.engines.media.encoders import (
     CPU_ENCODER,
     GPU_ENCODER,
@@ -31,6 +32,7 @@ from clipforge.engines.media.encoders import (
 )
 from clipforge.engines.media.tools import Tools
 from clipforge.engines.speech.gpu import has_cuda_files
+from clipforge.engines.speech.models import TOPIC_MODEL, ModelStore
 from clipforge.engines.speech.types import Language
 from clipforge.jobs import presence
 from clipforge.schemas.system import CheckStatus, Fact, SystemCheck, SystemReport
@@ -228,6 +230,37 @@ def check_speech(settings: Settings) -> SystemCheck:
     )
 
 
+def check_language_model(settings: Settings) -> SystemCheck:
+    """Ollama is running and has the model. Without it, clips are only measured."""
+    ollama = Ollama(settings.ollama_url, settings.language_model)
+    state = ollama.look()
+    facts = [Fact(label="Model", value=settings.language_model)]
+    if state.version:
+        facts.append(Fact(label="Ollama version", value=state.version))
+    has_topics = ModelStore(settings.model_dir).is_installed(TOPIC_MODEL.name)
+    facts.append(Fact(label="Finding topics", value="Ready" if has_topics else "Not installed"))
+
+    # Never an error: suggestions also work without it, only less well.
+    status, summary, fix = CheckStatus.OK, "The language model is ready", ""
+    if not state.is_ready:
+        status, fix = CheckStatus.WARNING, state.fix
+        summary = f"{state.problem} Clips are chosen by measured signals only."
+    elif state.warning:
+        status, summary = CheckStatus.WARNING, "Ollama should be updated"
+        fix = state.warning
+    elif not has_topics:
+        status, summary = CheckStatus.WARNING, "The model that finds topics is missing"
+        fix = f"Run: .\\clipforge models {TOPIC_MODEL.name}"
+    return SystemCheck(
+        id="language_model",
+        title="Language model",
+        status=status,
+        summary=summary,
+        fix=fix,
+        facts=facts,
+    )
+
+
 def check_database(settings: Settings) -> SystemCheck:
     engine = get_engine()
     kind = {"sqlite": "SQLite", "postgresql": "PostgreSQL"}.get(engine.dialect.name, "Database")
@@ -302,6 +335,7 @@ CHECKS: tuple[Check, ...] = (
     check_gpu,
     check_ffmpeg,
     check_speech,
+    check_language_model,
     check_queue,
     check_database,
     check_disk,

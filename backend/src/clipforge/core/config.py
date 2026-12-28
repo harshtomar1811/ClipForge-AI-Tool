@@ -10,6 +10,7 @@ import sys
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -55,6 +56,10 @@ class Settings(BaseSettings):
     # Only needed once, to download the model that separates speakers.
     huggingface_token: SecretStr = SecretStr("")
 
+    # The language model that judges clips. It runs in Ollama, on this computer.
+    ollama_url: str = "http://127.0.0.1:11434"
+    language_model: str = "qwen3.5:4b"
+
     # Services
     database_url: str = ""
     redis_url: str = "redis://127.0.0.1:6379/0"
@@ -84,6 +89,26 @@ class Settings(BaseSettings):
         if not value.is_absolute():
             raise ValueError(
                 "CLIPFORGE_DATA_DIR must be a full path, for example C:\\ClipForgeData"
+            )
+        return value
+
+    @field_validator("ollama_url")
+    @classmethod
+    def _ollama_must_be_local(cls, value: str) -> str:
+        address = urlsplit(value)
+        if address.scheme != "http" or address.hostname not in ("127.0.0.1", "localhost"):
+            raise ValueError(
+                "CLIPFORGE_OLLAMA_URL must be on this computer, for example http://127.0.0.1:11434"
+            )
+        return value
+
+    @field_validator("language_model")
+    @classmethod
+    def _model_must_be_local(cls, value: str) -> str:
+        if value.lower().endswith("cloud"):
+            raise ValueError(
+                "CLIPFORGE_LANGUAGE_MODEL is a cloud model. Your transcripts would leave this "
+                "computer. Choose a local one, for example qwen3.5:4b"
             )
         return value
 

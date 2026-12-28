@@ -1,0 +1,16 @@
+# How ClipForge scores a possible clip.
+#
+# Each weight says how much a question counts. Only the relation matters: a weight of
+# 0.2 counts twice as much as 0.1, and 0 switches a question off. The weights do not
+# have to add up to 1. They are used for new searches. On the page "Generated clips"
+# you can also change them for a finished search, without running the model again.
+
+[weights]
+hook = 0.22          # Would the first seconds make someone stay?
+completeness = 0.18  # Is there a beginning, a point and an end?
+information = 0.15   # Does the viewer learn something specific?
+standalone = 0.15    # Does it make sense without the full video?
+emotion = 0.10       # Is there surprise, humour, tension or conviction?
+ending = 0.10        # Does it finish cleanly?
+clarity = 0.05       # Can the words be understood?
+relevance = 0.05     # Does it fit the topic you asked for? Only counts with a topic.

@@ -94,6 +94,35 @@ export function Accuracy({ transcript }: { transcript: Transcript }) {
   )
 }
 
+/** How many moments you marked. Sentences with a star in a row are one moment. */
+export function countMoments(segments: { is_starred: boolean }[]) {
+  return segments.filter((item, index) => item.is_starred && !segments[index - 1]?.is_starred)
+    .length
+}
+
+export function Moments({ transcript }: { transcript: Transcript }) {
+  const count = countMoments(transcript.segments)
+  return (
+    <Card aria-label="Your moments" className="space-y-2">
+      <CardTitle>Your moments</CardTitle>
+      {count > 0 && (
+        <p className="text-2xl font-semibold tabular-nums">
+          {count}
+          <span className="ml-2 text-sm font-normal text-muted-foreground">
+            {count === 1 ? 'moment marked' : 'moments marked'}
+          </span>
+        </p>
+      )}
+      <p className="text-sm text-muted-foreground">
+        Mark with a star what you would publish, before you look at the suggestions. Click the star
+        of the first sentence, then hold Shift and click the last one.{' '}
+        <code className="font-mono">.\clipforge evaluate-clips</code> compares your choice with
+        ClipForge.
+      </p>
+    </Card>
+  )
+}
+
 export function HowItWasMade({ transcript }: { transcript: Transcript }) {
   return (
     <Card aria-label="How it was made" className="space-y-4">

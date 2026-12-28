@@ -57,6 +57,12 @@ if (Test-Program 'docker') {
     else { Write-Note 'Docker Desktop is not running. "start" opens it for you.' }
 }
 
+if (Test-Program 'ollama') { Write-Good "Ollama: $(ollama --version | Select-Object -First 1)" }
+else {
+    Write-Note 'Ollama is not installed. It judges clips and writes headlines. Install it with:'
+    Write-Host '           winget install --exact --id Ollama.Ollama'
+}
+
 Write-Title 'Folders'
 Write-Good "Code: $RepoRoot"
 if ($RepoRoot -match 'OneDrive') {

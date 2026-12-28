@@ -26,6 +26,7 @@ from clipforge.db import migrations, session  # noqa: E402
 from clipforge.engines.speech.install import convert_model  # noqa: E402
 from clipforge.engines.speech.models import ModelStore  # noqa: E402
 from clipforge.jobs import presence  # noqa: E402
+from llm.fake_ollama import FakeOllama, run_fake_ollama  # noqa: E402
 from media import make  # noqa: E402
 from speech import mini_models  # noqa: E402
 
@@ -56,9 +57,20 @@ def settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[config
     monkeypatch.setenv("CLIPFORGE_JOB_RETRY_DELAY_SECONDS", "0")
     # The same result on every computer. Tests for the graphics card ask for it.
     monkeypatch.setenv("CLIPFORGE_AI_DEVICE", "cpu")
+    # Nobody listens here. A real Ollama on this computer must not take part.
+    monkeypatch.setenv("CLIPFORGE_OLLAMA_URL", "http://127.0.0.1:1")
     _clear_caches()
     yield config.get_settings()
     _clear_caches()
+
+
+@pytest.fixture
+def ollama(settings: config.Settings, monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeOllama]:
+    """A stand-in for Ollama that this test and its child processes use."""
+    with run_fake_ollama() as fake:
+        monkeypatch.setenv("CLIPFORGE_OLLAMA_URL", fake.url)
+        config.get_settings.cache_clear()
+        yield fake
 
 
 @pytest.fixture

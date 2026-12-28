@@ -113,6 +113,39 @@ def test_task_2_projects_survive_the_upgrade(url: str) -> None:
         engine.dispose()
 
 
+def test_task_3_transcripts_survive_the_upgrade(url: str) -> None:
+    """Your corrections and checks stay, and no sentence has a star yet."""
+    migrations.upgrade(url, "0003")
+    engine = create_database_engine(url)
+    project, transcript, segment = "a" * 32, "b" * 32, "c" * 32
+    date = "'2026-12-27'"
+    try:
+        with engine.begin() as connection:
+            for statement in (
+                "INSERT INTO projects (id, title, source_type, source_name, import_options,"
+                " created_at, updated_at)"
+                f" VALUES ('{project}', 'Talk', 'upload', 'talk.mp4', '{{}}', {date}, {date})",
+                "INSERT INTO transcripts (id, project_id, version, language, duration_ms, marks,"
+                f" runs, created_at) VALUES ('{transcript}', '{project}', 1, 'hi', 9, '[]', '[]',"
+                f" {date})",
+                "INSERT INTO transcript_segments (id, transcript_id, position, start_ms, end_ms,"
+                " text, original_text, confidence, is_checked)"
+                f" VALUES ('{segment}', '{transcript}', 0, 0, 9, 'सही', 'सहि', 0.5, {{true}})",
+            ):
+                true = "1" if engine.dialect.name == "sqlite" else "true"
+                connection.execute(text(statement.replace("{true}", true)))
+        migrations.upgrade(url)
+        query = text("SELECT text, is_checked, is_starred FROM transcript_segments")
+        with engine.connect() as connection:
+            row = connection.execute(query).one()
+            assert (row[0], bool(row[1]), bool(row[2])) == ("सही", True, False)
+        migrations.downgrade(url, "0003")
+        with engine.connect() as connection:
+            assert connection.scalar(text("SELECT text FROM transcript_segments")) == "सही"
+    finally:
+        engine.dispose()
+
+
 def test_deleting_a_project_deletes_its_rows(url: str) -> None:
     migrations.upgrade(url)
     engine = create_database_engine(url)

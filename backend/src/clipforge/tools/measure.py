@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from clipforge.engines.speech.text import WordErrors, align
-from clipforge.engines.speech.types import Turn, Word
+from clipforge.engines.speech.types import Span, Turn, Word
 
 # Two people never agree exactly when a turn begins. Up to a quarter of a second
 # beside a change does not count, which is the usual rule for this measurement.
@@ -84,3 +84,22 @@ def _by_time(turns: Sequence[Turn], end_ms: int) -> list[int | None]:
         first, last = turn.start_ms // _STEP_MS, turn.end_ms // _STEP_MS
         timeline[first:last] = [turn.speaker] * (last - first)
     return timeline
+
+
+# A suggestion and a marked moment are the same if they share half of the shorter one.
+SAME_MOMENT = 0.5
+
+
+def _is_same(clip: Span, moment: Span) -> bool:
+    shared = clip.overlap_ms(moment.start_ms, moment.end_ms)
+    return shared >= SAME_MOMENT * min(clip.length_ms, moment.length_ms)
+
+
+def count_matches(clips: Sequence[Span], moments: Sequence[Span]) -> int:
+    """How many clips show one of the moments."""
+    return sum(any(_is_same(clip, moment) for moment in moments) for clip in clips)
+
+
+def count_found(moments: Sequence[Span], clips: Sequence[Span]) -> int:
+    """How many of the moments appear in one of the clips."""
+    return sum(any(_is_same(clip, moment) for clip in clips) for moment in moments)

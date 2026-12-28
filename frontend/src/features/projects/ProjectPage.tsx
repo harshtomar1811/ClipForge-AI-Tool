@@ -2,6 +2,7 @@ import {
   DownloadIcon,
   FilmIcon,
   RotateCcwIcon,
+  ScissorsIcon,
   SquareIcon,
   TextIcon,
   Trash2Icon,
@@ -80,6 +81,14 @@ function ProjectView({ project, loadError }: { project: ProjectDetail; loadError
               <Link to={`/projects/${project.id}/transcript`}>
                 <TextIcon />
                 Open transcript
+              </Link>
+            </Button>
+          )}
+          {project.has_transcript && (
+            <Button asChild variant="outline">
+              <Link to={`/clips/${project.id}`}>
+                <ScissorsIcon />
+                Find clips
               </Link>
             </Button>
           )}

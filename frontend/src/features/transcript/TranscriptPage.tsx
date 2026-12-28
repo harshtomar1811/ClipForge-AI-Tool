@@ -3,6 +3,7 @@ import {
   AudioLinesIcon,
   DownloadIcon,
   LanguagesIcon,
+  ScissorsIcon,
   SearchIcon,
   TextIcon,
 } from 'lucide-react'
@@ -22,6 +23,7 @@ import {
   exportUrl,
   LANGUAGES,
   useRefreshTranscript,
+  useStarSentences,
   useTranscript,
   useUpdateSegment,
   type Mark,
@@ -40,7 +42,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { VideoPlayer } from '@/components/VideoPlayer'
 import { SegmentRow, UNSURE, type SegmentChange } from '@/features/transcript/SegmentRow'
 import { TranscribeDialog } from '@/features/transcript/TranscribeDialog'
-import { Accuracy, HowItWasMade, Speakers } from '@/features/transcript/TranscriptSidebar'
+import { Accuracy, HowItWasMade, Moments, Speakers } from '@/features/transcript/TranscriptSidebar'
 import { usePlayback } from '@/features/transcript/usePlayback'
 import { formatDuration } from '@/lib/format'
 
@@ -147,6 +149,12 @@ function Header({
                 Make again
               </Button>
             </TranscribeDialog>
+            <Button asChild size="sm">
+              <Link to={`/clips/${project.id}`}>
+                <ScissorsIcon />
+                Find clips
+              </Link>
+            </Button>
           </>
         )}
       </PageHeader>
@@ -222,11 +230,26 @@ function TranscriptView({
   const wanted = useDeferredValue(search.trim().toLowerCase())
   const isFiltered = filter !== 'all' || wanted !== ''
 
-  const { mutateAsync, error } = useUpdateSegment(transcript, project.id)
+  const { mutateAsync, error: changeError } = useUpdateSegment(transcript, project.id)
   const change = useCallback(
     (id: string, body: SegmentChange) => mutateAsync({ id, ...body }),
     [mutateAsync],
   )
+  const { mutate: setStar, error: starError } = useStarSentences(transcript, project.id)
+  const lastStar = useRef<string | null>(null)
+  const star = useCallback(
+    (segment: Segment, toHere: boolean) => {
+      const isRange = toHere && lastStar.current !== null
+      setStar({
+        id: segment.id,
+        is_starred: isRange || !segment.is_starred,
+        through: isRange ? lastStar.current : null,
+      })
+      lastStar.current = segment.id
+    },
+    [setStar],
+  )
+  const error = changeError ?? starError
   const marks = useMemo(
     () => marksBeforeSegments(transcript.segments, transcript.marks),
     [transcript],
@@ -256,6 +279,7 @@ function TranscriptView({
         <div className="order-3 space-y-6">
           <Speakers transcript={transcript} projectId={project.id} />
           <Accuracy transcript={transcript} />
+          <Moments transcript={transcript} />
           <HowItWasMade transcript={transcript} />
         </div>
       </aside>
@@ -297,6 +321,7 @@ function TranscriptView({
                 playing={index === current.segment ? current.word : -1}
                 onPlay={playFrom}
                 onChange={change}
+                onStar={star}
               />
             </Fragment>
           ))}

@@ -79,3 +79,19 @@ def count_errors(correct: str, written: str) -> WordErrors:
     truth, guess = split_words(correct), split_words(written)
     wrong = sum(not pair.is_same for pair in align(truth, guess))
     return WordErrors(len(truth), wrong)
+
+
+def distance_inside(part: Sequence[str], whole: Sequence[str]) -> int:
+    """How many words must change so that `part` appears somewhere inside `whole`.
+
+    0 means it is there, word for word. The same table as in `align`, but beginning
+    and ending anywhere costs nothing.
+    """
+    part_keys, whole_keys = [normalise(w) for w in part], [normalise(w) for w in whole]
+    above = [0] * (len(whole_keys) + 1)
+    for i, key in enumerate(part_keys, start=1):
+        row = [i]
+        for j, other in enumerate(whole_keys, start=1):
+            row.append(min(above[j - 1] + (key != other), above[j] + 1, row[j - 1] + 1))
+        above = row
+    return min(above)

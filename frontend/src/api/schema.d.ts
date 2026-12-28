@@ -4,6 +4,57 @@
  */
 
 export interface paths {
+    "/api/v1/candidates/{candidate_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Turn a suggestion into a clip */
+        post: operations["accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/candidates/{candidate_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hide a suggestion */
+        post: operations["reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/candidates/{candidate_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Undo accepting or rejecting */
+        post: operations["restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -19,6 +70,43 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/highlights/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Is the language model ready? */
+        get: operations["get_options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/highlights/{run_id}/weights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Rank the suggestions in another way
+         * @description Calculates the scores again. The language model is not needed.
+         */
+        patch: operations["change_weights"];
         trace?: never;
     };
     "/api/v1/jobs": {
@@ -256,6 +344,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the suggested clips */
+        get: operations["get_candidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/clips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the accepted clips */
+        get: operations["list_clips"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/highlights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Find the best moments
+         * @description Older results and accepted clips stay. Without Ollama, only measured signals count.
+         */
+        post: operations["find_highlights"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/prepare": {
         parameters: {
             query?: never;
@@ -384,10 +526,32 @@ export interface paths {
         patch: operations["update_segment"];
         trace?: never;
     };
+    "/api/v1/transcript/segments/{segment_id}/star": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark a moment you would publish */
+        post: operations["star_segments"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AcceptRequest */
+        AcceptRequest: {
+            /** Title */
+            title: string;
+        };
         /**
          * Accuracy
          * @description Measured on the sentences that you checked. Never an estimate.
@@ -433,11 +597,92 @@ export interface components {
             /** Width */
             width: number | null;
         };
+        /** CandidateRead */
+        CandidateRead: {
+            /** End Ms */
+            end_ms: number;
+            /** Headlines */
+            headlines: components["schemas"]["Headline"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Is Judged
+             * @description The language model has read this clip.
+             */
+            is_judged: boolean;
+            /** Rank */
+            rank: number | null;
+            /** Reason */
+            reason: string;
+            /** Scores */
+            scores: components["schemas"]["ScoreRead"][];
+            /** Start Ms */
+            start_ms: number;
+            status: components["schemas"]["CandidateStatus"];
+            /** Text */
+            text: string;
+            /**
+             * Total
+             * @description From 0 to 100. It does not predict views.
+             */
+            total: number;
+        };
+        /**
+         * CandidateStatus
+         * @enum {string}
+         */
+        CandidateStatus: "suggested" | "accepted" | "rejected";
         /**
          * CheckStatus
          * @enum {string}
          */
         CheckStatus: "ok" | "warning" | "error";
+        /** ClipRead */
+        ClipRead: {
+            /** Candidate Id */
+            candidate_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** End Ms */
+            end_ms: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Start Ms */
+            start_ms: number;
+            /** Title */
+            title: string;
+        };
+        /**
+         * Criterion
+         * @description The eight questions behind every score.
+         * @enum {string}
+         */
+        Criterion: "hook" | "completeness" | "information" | "standalone" | "emotion" | "ending" | "clarity" | "relevance";
+        /**
+         * CriterionRead
+         * @description One of the eight questions, for the page.
+         */
+        CriterionRead: {
+            id: components["schemas"]["Criterion"];
+            /** Label */
+            label: string;
+            /** Question */
+            question: string;
+            /**
+             * Weight
+             * @description From config/highlights.toml.
+             */
+            weight: number;
+        };
         /** ErrorBody */
         ErrorBody: {
             error: components["schemas"]["ErrorDetail"];
@@ -475,12 +720,85 @@ export interface components {
          * @enum {string}
          */
         Filler: "sound" | "word";
+        /** Headline */
+        Headline: {
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "model" | "speaker";
+            /** Text */
+            text: string;
+        };
         /** HealthRead */
         HealthRead: {
             /** Status */
             status: string;
             /** Version */
             version: string;
+        };
+        /**
+         * HighlightOptions
+         * @description What works right now.
+         */
+        HighlightOptions: {
+            /**
+             * Can Compare Meaning
+             * @description The model that finds topics is installed.
+             */
+            can_compare_meaning: boolean;
+            /** Criteria */
+            criteria: components["schemas"]["CriterionRead"][];
+            /** Fix */
+            fix: string;
+            /** Model */
+            model: string;
+            /** Model Is Ready */
+            model_is_ready: boolean;
+            /**
+             * Problem
+             * @description Why only measured signals work. Empty: all is well.
+             */
+            problem: string;
+        };
+        /**
+         * HighlightRequest
+         * @description What kind of clips you want.
+         */
+        HighlightRequest: {
+            /**
+             * Max Seconds
+             * @default 90
+             */
+            max_seconds: number;
+            /**
+             * Min Seconds
+             * @default 15
+             */
+            min_seconds: number;
+            /**
+             * Topic
+             * @description Empty: the best moments about anything.
+             * @default
+             */
+            topic: string;
+            /**
+             * Wanted
+             * @description How many clips.
+             * @default 10
+             */
+            wanted: number;
+        };
+        /** HighlightsRead */
+        HighlightsRead: {
+            /** Candidates */
+            candidates: components["schemas"]["CandidateRead"][];
+            run: components["schemas"]["RunRead"];
+            /**
+             * Runs
+             * @description All searches of this project, newest first.
+             */
+            runs: components["schemas"]["RunSummary"][];
         };
         /** JobList */
         JobList: {
@@ -751,6 +1069,60 @@ export interface components {
             title: string;
         };
         /**
+         * Rating
+         * @description One answer of the language model, with the words that support it.
+         */
+        Rating: {
+            /** Quote */
+            quote: string;
+            /** Rating */
+            rating: number;
+        };
+        /**
+         * RunRead
+         * @description One search, and how it was done.
+         */
+        RunRead: {
+            /**
+             * Compared
+             * @description How many clips were on the short list.
+             */
+            compared: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Is Outdated
+             * @description There is a newer transcript than the one used here.
+             */
+            is_outdated: boolean;
+            /** Max Ms */
+            max_ms: number;
+            /** Measured Only */
+            measured_only: boolean;
+            /** Min Ms */
+            min_ms: number;
+            /** Possible */
+            possible: number;
+            report: components["schemas"]["RunReport"];
+            /** Summary */
+            summary: string;
+            /** Topic */
+            topic: string;
+            /** Transcript Version */
+            transcript_version: number;
+            /** Wanted */
+            wanted: number;
+            weights: components["schemas"]["Weights"];
+        };
+        /**
          * RunReport
          * @description How a model ran. Shown on the page, so slow or unusual runs are visible.
          */
@@ -769,6 +1141,30 @@ export interface components {
             /** Seconds */
             seconds: number;
         };
+        /** RunSummary */
+        RunSummary: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /** ScoreRead */
+        ScoreRead: {
+            criterion: components["schemas"]["Criterion"];
+            /** @description The answer of the language model, with its quote. */
+            rating: components["schemas"]["Rating"] | null;
+            /**
+             * Score
+             * @description From 0 to 1. Empty: this question does not count.
+             */
+            score: number | null;
+        };
         /** SegmentChanged */
         SegmentChanged: {
             accuracy: components["schemas"]["Accuracy"];
@@ -785,6 +1181,8 @@ export interface components {
             id: string;
             /** Is Checked */
             is_checked: boolean;
+            /** Is Starred */
+            is_starred: boolean;
             /** Original Text */
             original_text: string;
             /** Speaker Id */
@@ -885,6 +1283,26 @@ export interface components {
             languages: components["schemas"]["Language"][];
         };
         /**
+         * StarRequest
+         * @description Mark a moment that you would publish.
+         */
+        StarRequest: {
+            /** Is Starred */
+            is_starred: boolean;
+            /**
+             * Through
+             * @description Another sentence. All sentences in between change too.
+             */
+            through?: string | null;
+        };
+        /** StarsChanged */
+        StarsChanged: {
+            /** Is Starred */
+            is_starred: boolean;
+            /** Segment Ids */
+            segment_ids: string[];
+        };
+        /**
          * StepRead
          * @description One step of preparing a video.
          */
@@ -976,6 +1394,52 @@ export interface components {
              */
             speaker_count?: number | null;
         };
+        /**
+         * Weights
+         * @description How much each question counts.
+         */
+        Weights: {
+            /**
+             * Clarity
+             * @default 0.05
+             */
+            clarity: number;
+            /**
+             * Completeness
+             * @default 0.18
+             */
+            completeness: number;
+            /**
+             * Emotion
+             * @default 0.1
+             */
+            emotion: number;
+            /**
+             * Ending
+             * @default 0.1
+             */
+            ending: number;
+            /**
+             * Hook
+             * @default 0.22
+             */
+            hook: number;
+            /**
+             * Information
+             * @default 0.15
+             */
+            information: number;
+            /**
+             * Relevance
+             * @default 0.05
+             */
+            relevance: number;
+            /**
+             * Standalone
+             * @default 0.15
+             */
+            standalone: number;
+        };
         /** WordRead */
         WordRead: {
             /**
@@ -1000,6 +1464,130 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    accept: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                candidate_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateRead"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    reject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                candidate_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateRead"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                candidate_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateRead"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     read_health: {
         parameters: {
             query?: never;
@@ -1016,6 +1604,88 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthRead"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_options: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HighlightOptions"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    change_weights: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Weights"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HighlightsRead"];
                 };
             };
             /** @description Client Error */
@@ -1666,6 +2336,133 @@ export interface operations {
             };
         };
     };
+    get_candidates: {
+        parameters: {
+            query?: {
+                /** @description Empty: the newest search. */
+                run_id?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HighlightsRead"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    list_clips: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClipRead"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    find_highlights: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HighlightRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     prepare_project: {
         parameters: {
             query?: never;
@@ -1945,6 +2742,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SegmentChanged"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    star_segments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                segment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StarRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StarsChanged"];
                 };
             };
             /** @description Client Error */

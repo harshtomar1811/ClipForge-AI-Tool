@@ -1,6 +1,22 @@
 {
   "components": {
     "schemas": {
+      "AcceptRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "title": "AcceptRequest",
+        "type": "object"
+      },
       "Accuracy": {
         "description": "Measured on the sentences that you checked. Never an estimate.",
         "properties": {
@@ -129,6 +145,93 @@
         "title": "AssetRead",
         "type": "object"
       },
+      "CandidateRead": {
+        "properties": {
+          "end_ms": {
+            "title": "End Ms",
+            "type": "integer"
+          },
+          "headlines": {
+            "items": {
+              "$ref": "#/components/schemas/Headline"
+            },
+            "title": "Headlines",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_judged": {
+            "description": "The language model has read this clip.",
+            "title": "Is Judged",
+            "type": "boolean"
+          },
+          "rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "scores": {
+            "items": {
+              "$ref": "#/components/schemas/ScoreRead"
+            },
+            "title": "Scores",
+            "type": "array"
+          },
+          "start_ms": {
+            "title": "Start Ms",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CandidateStatus"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "total": {
+            "description": "From 0 to 100. It does not predict views.",
+            "title": "Total",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "rank",
+          "start_ms",
+          "end_ms",
+          "total",
+          "is_judged",
+          "text",
+          "reason",
+          "scores",
+          "headlines",
+          "status"
+        ],
+        "title": "CandidateRead",
+        "type": "object"
+      },
+      "CandidateStatus": {
+        "enum": [
+          "suggested",
+          "accepted",
+          "rejected"
+        ],
+        "title": "CandidateStatus",
+        "type": "string"
+      },
       "CheckStatus": {
         "enum": [
           "ok",
@@ -137,6 +240,98 @@
         ],
         "title": "CheckStatus",
         "type": "string"
+      },
+      "ClipRead": {
+        "properties": {
+          "candidate_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Candidate Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "end_ms": {
+            "title": "End Ms",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "start_ms": {
+            "title": "Start Ms",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "candidate_id",
+          "title",
+          "start_ms",
+          "end_ms",
+          "created_at"
+        ],
+        "title": "ClipRead",
+        "type": "object"
+      },
+      "Criterion": {
+        "description": "The eight questions behind every score.",
+        "enum": [
+          "hook",
+          "completeness",
+          "information",
+          "standalone",
+          "emotion",
+          "ending",
+          "clarity",
+          "relevance"
+        ],
+        "title": "Criterion",
+        "type": "string"
+      },
+      "CriterionRead": {
+        "description": "One of the eight questions, for the page.",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Criterion"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "weight": {
+            "description": "From config/highlights.toml.",
+            "title": "Weight",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "question",
+          "weight"
+        ],
+        "title": "CriterionRead",
+        "type": "object"
       },
       "ErrorBody": {
         "properties": {
@@ -223,6 +418,28 @@
         "title": "Filler",
         "type": "string"
       },
+      "Headline": {
+        "properties": {
+          "source": {
+            "enum": [
+              "model",
+              "speaker"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "source"
+        ],
+        "title": "Headline",
+        "type": "object"
+      },
       "HealthRead": {
         "properties": {
           "status": {
@@ -239,6 +456,116 @@
           "version"
         ],
         "title": "HealthRead",
+        "type": "object"
+      },
+      "HighlightOptions": {
+        "description": "What works right now.",
+        "properties": {
+          "can_compare_meaning": {
+            "description": "The model that finds topics is installed.",
+            "title": "Can Compare Meaning",
+            "type": "boolean"
+          },
+          "criteria": {
+            "items": {
+              "$ref": "#/components/schemas/CriterionRead"
+            },
+            "title": "Criteria",
+            "type": "array"
+          },
+          "fix": {
+            "title": "Fix",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "model_is_ready": {
+            "title": "Model Is Ready",
+            "type": "boolean"
+          },
+          "problem": {
+            "description": "Why only measured signals work. Empty: all is well.",
+            "title": "Problem",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model",
+          "model_is_ready",
+          "problem",
+          "fix",
+          "can_compare_meaning",
+          "criteria"
+        ],
+        "title": "HighlightOptions",
+        "type": "object"
+      },
+      "HighlightRequest": {
+        "additionalProperties": false,
+        "description": "What kind of clips you want.",
+        "properties": {
+          "max_seconds": {
+            "default": 90,
+            "maximum": 180.0,
+            "minimum": 5.0,
+            "title": "Max Seconds",
+            "type": "integer"
+          },
+          "min_seconds": {
+            "default": 15,
+            "maximum": 180.0,
+            "minimum": 5.0,
+            "title": "Min Seconds",
+            "type": "integer"
+          },
+          "topic": {
+            "default": "",
+            "description": "Empty: the best moments about anything.",
+            "maxLength": 200,
+            "title": "Topic",
+            "type": "string"
+          },
+          "wanted": {
+            "default": 10,
+            "description": "How many clips.",
+            "maximum": 30.0,
+            "minimum": 1.0,
+            "title": "Wanted",
+            "type": "integer"
+          }
+        },
+        "title": "HighlightRequest",
+        "type": "object"
+      },
+      "HighlightsRead": {
+        "properties": {
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateRead"
+            },
+            "title": "Candidates",
+            "type": "array"
+          },
+          "run": {
+            "$ref": "#/components/schemas/RunRead"
+          },
+          "runs": {
+            "description": "All searches of this project, newest first.",
+            "items": {
+              "$ref": "#/components/schemas/RunSummary"
+            },
+            "title": "Runs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "run",
+          "runs",
+          "candidates"
+        ],
+        "title": "HighlightsRead",
         "type": "object"
       },
       "JobList": {
@@ -959,6 +1286,106 @@
         "title": "ProjectUpdate",
         "type": "object"
       },
+      "Rating": {
+        "description": "One answer of the language model, with the words that support it.",
+        "properties": {
+          "quote": {
+            "title": "Quote",
+            "type": "string"
+          },
+          "rating": {
+            "title": "Rating",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rating",
+          "quote"
+        ],
+        "title": "Rating",
+        "type": "object"
+      },
+      "RunRead": {
+        "description": "One search, and how it was done.",
+        "properties": {
+          "compared": {
+            "description": "How many clips were on the short list.",
+            "title": "Compared",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_outdated": {
+            "description": "There is a newer transcript than the one used here.",
+            "title": "Is Outdated",
+            "type": "boolean"
+          },
+          "max_ms": {
+            "title": "Max Ms",
+            "type": "integer"
+          },
+          "measured_only": {
+            "title": "Measured Only",
+            "type": "boolean"
+          },
+          "min_ms": {
+            "title": "Min Ms",
+            "type": "integer"
+          },
+          "possible": {
+            "title": "Possible",
+            "type": "integer"
+          },
+          "report": {
+            "$ref": "#/components/schemas/RunReport"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "topic": {
+            "title": "Topic",
+            "type": "string"
+          },
+          "transcript_version": {
+            "title": "Transcript Version",
+            "type": "integer"
+          },
+          "wanted": {
+            "title": "Wanted",
+            "type": "integer"
+          },
+          "weights": {
+            "$ref": "#/components/schemas/Weights"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "min_ms",
+          "max_ms",
+          "wanted",
+          "topic",
+          "weights",
+          "measured_only",
+          "summary",
+          "possible",
+          "compared",
+          "report",
+          "transcript_version",
+          "is_outdated"
+        ],
+        "title": "RunRead",
+        "type": "object"
+      },
       "RunReport": {
         "description": "How a model ran. Shown on the page, so slow or unusual runs are visible.",
         "properties": {
@@ -1002,6 +1429,63 @@
         "title": "RunReport",
         "type": "object"
       },
+      "RunSummary": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "created_at"
+        ],
+        "title": "RunSummary",
+        "type": "object"
+      },
+      "ScoreRead": {
+        "properties": {
+          "criterion": {
+            "$ref": "#/components/schemas/Criterion"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Rating"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The answer of the language model, with its quote."
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "From 0 to 1. Empty: this question does not count.",
+            "title": "Score"
+          }
+        },
+        "required": [
+          "criterion",
+          "score",
+          "rating"
+        ],
+        "title": "ScoreRead",
+        "type": "object"
+      },
       "SegmentChanged": {
         "properties": {
           "accuracy": {
@@ -1031,6 +1515,10 @@
           },
           "is_checked": {
             "title": "Is Checked",
+            "type": "boolean"
+          },
+          "is_starred": {
+            "title": "Is Starred",
             "type": "boolean"
           },
           "original_text": {
@@ -1073,6 +1561,7 @@
           "text",
           "original_text",
           "is_checked",
+          "is_starred",
           "words"
         ],
         "title": "SegmentRead",
@@ -1264,6 +1753,56 @@
           "can_separate_speakers"
         ],
         "title": "SpeechOptions",
+        "type": "object"
+      },
+      "StarRequest": {
+        "additionalProperties": false,
+        "description": "Mark a moment that you would publish.",
+        "properties": {
+          "is_starred": {
+            "title": "Is Starred",
+            "type": "boolean"
+          },
+          "through": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Another sentence. All sentences in between change too.",
+            "title": "Through"
+          }
+        },
+        "required": [
+          "is_starred"
+        ],
+        "title": "StarRequest",
+        "type": "object"
+      },
+      "StarsChanged": {
+        "properties": {
+          "is_starred": {
+            "title": "Is Starred",
+            "type": "boolean"
+          },
+          "segment_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Segment Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "is_starred",
+          "segment_ids"
+        ],
+        "title": "StarsChanged",
         "type": "object"
       },
       "StepRead": {
@@ -1483,6 +2022,70 @@
         "title": "TranscriptRequest",
         "type": "object"
       },
+      "Weights": {
+        "additionalProperties": false,
+        "description": "How much each question counts.",
+        "properties": {
+          "clarity": {
+            "default": 0.05,
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Clarity",
+            "type": "number"
+          },
+          "completeness": {
+            "default": 0.18,
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Completeness",
+            "type": "number"
+          },
+          "emotion": {
+            "default": 0.1,
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Emotion",
+            "type": "number"
+          },
+          "ending": {
+            "default": 0.1,
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Ending",
+            "type": "number"
+          },
+          "hook": {
+            "default": 0.22,
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Hook",
+            "type": "number"
+          },
+          "information": {
+            "default": 0.15,
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Information",
+            "type": "number"
+          },
+          "relevance": {
+            "default": 0.05,
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Relevance",
+            "type": "number"
+          },
+          "standalone": {
+            "default": 0.15,
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Standalone",
+            "type": "number"
+          }
+        },
+        "title": "Weights",
+        "type": "object"
+      },
       "WordRead": {
         "properties": {
           "confidence": {
@@ -1538,6 +2141,175 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/candidates/{candidate_id}/accept": {
+      "post": {
+        "operationId": "accept",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "candidate_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Candidate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Turn a suggestion into a clip",
+        "tags": [
+          "highlights"
+        ]
+      }
+    },
+    "/api/v1/candidates/{candidate_id}/reject": {
+      "post": {
+        "operationId": "reject",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "candidate_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Candidate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Hide a suggestion",
+        "tags": [
+          "highlights"
+        ]
+      }
+    },
+    "/api/v1/candidates/{candidate_id}/restore": {
+      "post": {
+        "operationId": "restore",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "candidate_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Candidate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Undo accepting or rejecting",
+        "tags": [
+          "highlights"
+        ]
+      }
+    },
     "/api/v1/health": {
       "get": {
         "operationId": "read_health",
@@ -1576,6 +2348,111 @@
         "summary": "Is the API running?",
         "tags": [
           "system"
+        ]
+      }
+    },
+    "/api/v1/highlights/options": {
+      "get": {
+        "operationId": "get_options",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HighlightOptions"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Is the language model ready?",
+        "tags": [
+          "highlights"
+        ]
+      }
+    },
+    "/api/v1/highlights/{run_id}/weights": {
+      "patch": {
+        "description": "Calculates the scores again. The language model is not needed.",
+        "operationId": "change_weights",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Weights"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HighlightsRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Rank the suggestions in another way",
+        "tags": [
+          "highlights"
         ]
       }
     },
@@ -2528,6 +3405,199 @@
         ]
       }
     },
+    "/api/v1/projects/{project_id}/candidates": {
+      "get": {
+        "operationId": "get_candidates",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Empty: the newest search.",
+            "in": "query",
+            "name": "run_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Empty: the newest search.",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HighlightsRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Read the suggested clips",
+        "tags": [
+          "highlights"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/clips": {
+      "get": {
+        "operationId": "list_clips",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ClipRead"
+                  },
+                  "title": "Response List Clips",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "List the accepted clips",
+        "tags": [
+          "highlights"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/highlights": {
+      "post": {
+        "description": "Older results and accepted clips stay. Without Ollama, only measured signals count.",
+        "operationId": "find_highlights",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HighlightRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Find the best moments",
+        "tags": [
+          "highlights"
+        ]
+      }
+    },
     "/api/v1/projects/{project_id}/prepare": {
       "post": {
         "description": "Finished steps are skipped, so this is safe to call at any time.",
@@ -2970,6 +4040,69 @@
           }
         },
         "summary": "Correct a sentence",
+        "tags": [
+          "transcripts"
+        ]
+      }
+    },
+    "/api/v1/transcript/segments/{segment_id}/star": {
+      "post": {
+        "operationId": "star_segments",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "segment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Segment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StarRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StarsChanged"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Mark a moment you would publish",
         "tags": [
           "transcripts"
         ]

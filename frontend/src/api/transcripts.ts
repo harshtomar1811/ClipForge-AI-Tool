@@ -83,6 +83,28 @@ export function useUpdateSegment(transcript: Transcript, projectId: string) {
   })
 }
 
+/** Mark sentences as a moment you would publish, or remove the mark. */
+export function useStarSentences(transcript: Transcript, projectId: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, ...body }: Schemas['StarRequest'] & { id: string }) =>
+      request<Schemas['StarsChanged']>(`/transcript/segments/${id}/star`, { method: 'POST', body }),
+    onSuccess: ({ segment_ids, is_starred }) => {
+      const changed = new Set(segment_ids)
+      client.setQueriesData<Transcript>({ queryKey: [...transcriptsKey, projectId] }, (old) =>
+        old?.id === transcript.id
+          ? {
+              ...old,
+              segments: old.segments.map((item) =>
+                changed.has(item.id) ? { ...item, is_starred } : item,
+              ),
+            }
+          : old,
+      )
+    },
+  })
+}
+
 export function useRenameSpeaker(projectId: string) {
   const refresh = useRefreshTranscript(projectId)
   return useMutation({

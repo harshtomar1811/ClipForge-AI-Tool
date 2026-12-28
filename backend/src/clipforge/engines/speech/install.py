@@ -57,7 +57,9 @@ def _download(model: SpeechModel, folder: Path, token: str) -> str:
     from huggingface_hub import HfApi, snapshot_download
     from huggingface_hub.errors import GatedRepoError, HfHubHTTPError, LocalEntryNotFoundError
 
-    if model.needs_token:
+    if model.files:
+        files = list(model.files)
+    elif model.needs_token:
         files = _SPEAKER_FILES
     else:
         files = _ORIGINAL_FILES if model.needs_conversion else _READY_FILES

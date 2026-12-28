@@ -29,6 +29,7 @@ from clipforge.schemas.project import ProjectStatus
 from clipforge.schemas.transcript import SpeechOptions
 from clipforge.services import jobs as job_service
 from clipforge.services.assets import describe_video
+from clipforge.services.highlights import STAGE as HIGHLIGHTS
 from clipforge.services.pipeline import (
     SPEECH_STAGES,
     STEPS,
@@ -43,12 +44,19 @@ def _has_job(*statuses: JobStatus) -> ColumnElement[bool]:
     return exists().where(Job.project_id == Project.id, Job.status.in_(statuses))
 
 
+def _has_preparation(*statuses: JobStatus) -> ColumnElement[bool]:
+    """A failed search for clips does not make the video itself unusable."""
+    return exists().where(
+        Job.project_id == Project.id, Job.status.in_(statuses), Job.stage != HIGHLIGHTS
+    )
+
+
 # Calculated from the jobs in every query, and never stored. A stored status could
 # disagree with the jobs after a crash. This one cannot.
 project_status = case(
     (_has_job(JobStatus.PENDING, JobStatus.PROCESSING), ProjectStatus.PROCESSING.value),
-    (_has_job(JobStatus.FAILED), ProjectStatus.FAILED.value),
-    (_has_job(JobStatus.CANCELLED), ProjectStatus.CANCELLED.value),
+    (_has_preparation(JobStatus.FAILED), ProjectStatus.FAILED.value),
+    (_has_preparation(JobStatus.CANCELLED), ProjectStatus.CANCELLED.value),
     else_=ProjectStatus.READY.value,
 )
 

@@ -4,6 +4,7 @@ import {
   FolderIcon,
   LayoutDashboardIcon,
   ListVideoIcon,
+  ScissorsIcon,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -17,6 +18,7 @@ export const navigation: NavigationItem[] = [
   { label: 'Dashboard', path: '/', icon: LayoutDashboardIcon },
   { label: 'New project', path: '/new', icon: CirclePlusIcon },
   { label: 'Projects', path: '/projects', icon: FolderIcon },
+  { label: 'Generated clips', path: '/clips', icon: ScissorsIcon },
   { label: 'Processing queue', path: '/queue', icon: ListVideoIcon },
   { label: 'System status', path: '/system', icon: ActivityIcon },
 ]
