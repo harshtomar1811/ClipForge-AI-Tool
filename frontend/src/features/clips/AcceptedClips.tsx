@@ -1,8 +1,16 @@
-import { CropIcon, PlayIcon, TriangleAlertIcon } from 'lucide-react'
+import {
+  CheckIcon,
+  ClapperboardIcon,
+  CropIcon,
+  DownloadIcon,
+  PlayIcon,
+  TriangleAlertIcon,
+} from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router'
 
 import { FRAMING_STAGE, useFrameAllClips, useFrameClip, useRefreshCrops } from '@/api/framing'
+import { isRunning, useRenderMany, useRenders, type BatchAnswer, type Render } from '@/api/exports'
 import type { Clip, Decision } from '@/api/highlights'
 import { isActive, type Job } from '@/api/jobs'
 import type { ProjectDetail } from '@/api/projects'
@@ -41,6 +49,9 @@ export function AcceptedClips({
     before.current = active
   }, [active, refresh])
 
+  const renders = useRenders(project.id, clips.length > 0).data ?? []
+  const exportAll = useRenderMany()
+
   if (clips.length === 0) {
     return (
       <p className="py-10 text-center text-sm text-muted-foreground">
@@ -52,15 +63,40 @@ export function AcceptedClips({
     const job = jobs.get(clip.id)
     return !clip.is_framed && !(job && isActive(job))
   })
+  const unfinished = clips.filter(
+    (clip) =>
+      clip.is_framed &&
+      !renders.some(
+        (render) =>
+          render.clip_id === clip.id && (isRunning(render) || render.status === 'completed'),
+      ),
+  )
   return (
     <div className="space-y-4">
-      {waiting.length > 1 && (
-        <Button size="sm" disabled={frameAll.isPending} onClick={() => frameAll.mutate()}>
-          <CropIcon />
-          Frame all {waiting.length} clips
-        </Button>
+      {(waiting.length > 1 || unfinished.length > 1) && (
+        <div className="flex flex-wrap gap-3">
+          {waiting.length > 1 && (
+            <Button size="sm" disabled={frameAll.isPending} onClick={() => frameAll.mutate()}>
+              <CropIcon />
+              Frame all {waiting.length} clips
+            </Button>
+          )}
+          {unfinished.length > 1 && (
+            <Button
+              size="sm"
+              variant={waiting.length > 1 ? 'outline' : 'default'}
+              disabled={exportAll.isPending}
+              onClick={() => exportAll.mutate(unfinished.map((clip) => clip.id))}
+            >
+              <DownloadIcon />
+              Export all {unfinished.length} framed clips
+            </Button>
+          )}
+        </div>
       )}
       {frameAll.error && <ErrorNotice error={frameAll.error} />}
+      {exportAll.error && <ErrorNotice error={exportAll.error} />}
+      <Problems answer={exportAll.data} clips={clips} />
       <ul className="space-y-2">
         {clips.map((clip) => (
           <li
@@ -83,7 +119,12 @@ export function AcceptedClips({
                 {Math.round((clip.end_ms - clip.start_ms) / 1000)} seconds
               </p>
             </div>
-            <Frame projectId={project.id} clip={clip} job={jobs.get(clip.id)} />
+            <Frame
+              projectId={project.id}
+              clip={clip}
+              job={jobs.get(clip.id)}
+              render={renders.find((render) => render.clip_id === clip.id)}
+            />
             {clip.candidate_id && (
               <Button
                 size="sm"
@@ -101,17 +142,20 @@ export function AcceptedClips({
   )
 }
 
-function Frame({ projectId, clip, job }: { projectId: string; clip: Clip; job: Job | undefined }) {
+function Frame({
+  projectId,
+  clip,
+  job,
+  render,
+}: {
+  projectId: string
+  clip: Clip
+  job: Job | undefined
+  /** The newest export. */
+  render: Render | undefined
+}) {
   const frame = useFrameClip()
-  if (job && isActive(job)) {
-    const percent = Math.round(job.progress * 100)
-    return (
-      <output className="block w-40 space-y-1.5 text-xs text-muted-foreground">
-        <span className="block truncate">{job.message}</span>
-        <Progress value={percent} aria-label={`Framing ${clip.title}`} />
-      </output>
-    )
-  }
+  if (job && isActive(job)) return <Work label={`Framing ${clip.title}`} work={job} />
   if (!clip.is_framed) {
     return (
       <Button
@@ -140,6 +184,42 @@ function Frame({ projectId, clip, job }: { projectId: string; clip: Clip; job: J
           Vertical frame
         </Link>
       </Button>
+      {render && isRunning(render) ? (
+        <Work label={`Exporting ${clip.title}`} work={render} />
+      ) : (
+        <Button asChild size="sm" variant={render?.status === 'completed' ? 'outline' : 'default'}>
+          <Link to={`/clips/${projectId}/${clip.id}/export`} aria-label={`Export ${clip.title}`}>
+            {render?.status === 'completed' ? <CheckIcon /> : <ClapperboardIcon />}
+            {render?.status === 'completed' ? 'Exported' : 'Export'}
+          </Link>
+        </Button>
+      )}
     </>
+  )
+}
+
+function Work({ label, work }: { label: string; work: { message: string; progress: number } }) {
+  return (
+    <output className="block w-40 space-y-1.5 text-xs text-muted-foreground">
+      <span className="block truncate">{work.message || 'Waiting'}</span>
+      <Progress value={Math.round(work.progress * 100)} aria-label={label} />
+    </output>
+  )
+}
+
+/** Clips that could not be exported. The others go on. */
+function Problems({ answer, clips }: { answer: BatchAnswer | undefined; clips: Clip[] }) {
+  if (!answer?.problems.length) return null
+  return (
+    <ul className="space-y-1 rounded-lg border border-warning/30 bg-warning/10 p-4 text-sm">
+      {answer.problems.map((problem) => (
+        <li key={problem.clip_id}>
+          <span className="font-medium">
+            {clips.find((clip) => clip.id === problem.clip_id)?.title}:
+          </span>{' '}
+          {problem.message}
+        </li>
+      ))}
+    </ul>
   )
 }

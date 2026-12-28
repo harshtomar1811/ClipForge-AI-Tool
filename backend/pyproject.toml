@@ -12,6 +12,8 @@ dependencies = [
     "celery[redis]>=5.7,<6",
     "faster-whisper>=1.2.1,<2",
     "fastapi>=0.168,<0.169",
+    # Measures the width of caption texts. Already needed by pyannote-audio.
+    "fonttools>=4.69,<5",
     "nvidia-ml-py>=13",
     "psutil>=7,<8",
     "pyannote-audio>=4.2,<5",
@@ -82,7 +84,7 @@ packages = ["clipforge"]
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["celery.*", "kombu.*", "yt_dlp.*", "faster_whisper.*", "pyannote.*", "pynvml.*", "ctranslate2.*"]
+module = ["celery.*", "kombu.*", "yt_dlp.*", "faster_whisper.*", "pyannote.*", "pynvml.*", "ctranslate2.*", "fontTools.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

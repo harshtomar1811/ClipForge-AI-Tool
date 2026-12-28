@@ -113,7 +113,7 @@ function ProjectView({ project, loadError }: { project: ProjectDetail; loadError
           )}
           <ConfirmDialog
             title="Delete this project?"
-            text={`"${project.title}" and all its files in the ClipForge data folder will be deleted. This cannot be undone.${project.source_type === 'upload' ? ' The file you added stays where it is.' : ''}`}
+            text={`"${project.title}" and all its files in the ClipForge data folder will be deleted, also the finished exports. This cannot be undone.${project.source_type === 'upload' ? ' The file you added stays where it is.' : ''}`}
             action="Delete project"
             onConfirm={() => remove.mutate(project.id, { onSuccess: () => navigate('/projects') })}
           >

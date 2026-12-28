@@ -69,11 +69,13 @@ def ffmpeg(
     *,
     duration_ms: int | None = None,
     on_progress: Callable[[float], None] | None = None,
+    folder: Path | None = None,
 ) -> int:
     """Run FFmpeg to the end. Returns the length of the output in milliseconds.
 
     FFmpeg reports the time it has reached on its standard output. Divided by the
-    known length, that gives the progress.
+    known length, that gives the progress. `folder` is where it looks for files that are
+    named without a folder.
     """
     try:
         program = str(find_program(tools.ffmpeg))
@@ -97,6 +99,7 @@ def ffmpeg(
         stderr=subprocess.PIPE,
         encoding="utf-8",
         errors="replace",
+        cwd=folder,
         creationflags=NO_WINDOW,
     )
     assert process.stdout is not None and process.stderr is not None  # noqa: S101

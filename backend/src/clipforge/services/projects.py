@@ -301,10 +301,17 @@ def speech_options(settings: Settings) -> SpeechOptions:
     )
 
 
+def plain_file_name(title: str, otherwise: str) -> str:
+    """A title without the characters that Windows forbids in file names."""
+    name = "".join(
+        " " if letter in '<>:"/\\|?*' or not letter.isprintable() else letter for letter in title
+    )
+    return " ".join(name.split())[:120].strip(". ") or otherwise
+
+
 def safe_file_name(title: str) -> str:
     """A title as a file name, written so that it is allowed in a web header."""
-    name = "".join(" " if character in '<>:"/\\|?*' else character for character in title)
-    return quote(" ".join(name.split())[:120].strip(". ") or "transcript")
+    return quote(plain_file_name(title, "transcript"))
 
 
 def cancel_project(session: Session, project_id: uuid.UUID) -> None:

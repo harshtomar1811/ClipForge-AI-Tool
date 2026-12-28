@@ -8,3 +8,4 @@
 *.onnx binary
 *.safetensors binary
 *.ogg binary
+*.ttf binary

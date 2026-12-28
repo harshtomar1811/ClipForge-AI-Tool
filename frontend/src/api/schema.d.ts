@@ -55,6 +55,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/caption-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List all caption styles */
+        get: operations["list_templates"];
+        put?: never;
+        /** Add a caption style */
+        post: operations["create_template"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/caption-templates/{template_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a caption style */
+        delete: operations["delete_template"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a caption style
+         * @description Finished clips keep their look.
+         */
+        patch: operations["change_template"];
+        trace?: never;
+    };
+    "/api/v1/clips/{clip_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read your choices, the plan and the exports of a clip */
+        get: operations["get_clip"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/clips/{clip_id}/check-video": {
         parameters: {
             query?: never;
@@ -110,6 +166,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/clips/{clip_id}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try choices without saving them
+         * @description Which pieces would be cut out, and how long the clip would be.
+         */
+        post: operations["try_plan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clips/{clip_id}/preview-frame": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draw one exact picture of the finished clip
+         * @description Made with the same settings as an export, so it looks exactly the same.
+         */
+        post: operations["draw_picture"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/clips/{clip_id}/reframe": {
         parameters: {
             query?: never;
@@ -124,6 +220,48 @@ export interface paths {
          * @description Tracks the faces and plans the windows. Parts that you changed or checked stay.
          */
         post: operations["reframe"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clips/{clip_id}/render": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Export a clip
+         * @description Uses the transcript and the vertical frame as they are now.
+         *
+         *     If exactly this export exists already, you get it back and nothing is made twice.
+         */
+        post: operations["render_clip"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clips/{clip_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save your choices
+         * @description Makes a new version. Old ones never change. The same choices again change nothing.
+         */
+        post: operations["save_version"];
         delete?: never;
         options?: never;
         head?: never;
@@ -567,6 +705,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/renders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the exports of a project */
+        get: operations["list_renders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/transcribe": {
         parameters: {
             query?: never;
@@ -613,6 +768,64 @@ export interface paths {
         };
         /** Download a transcript */
         get: operations["export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/renders/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Export many clips
+         * @description Each clip is a job of its own, so one that fails does not stop the others.
+         */
+        post: operations["render_many"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/renders/{render_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read one export */
+        get: operations["get_render"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete an export
+         * @description Also deletes the file. The clip and its versions stay, so you can export it again.
+         */
+        delete: operations["delete_render"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/renders/{render_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Play or download a finished clip */
+        get: operations["read_export_file"];
         put?: never;
         post?: never;
         delete?: never;
@@ -746,6 +959,45 @@ export interface components {
             /** Width */
             width: number | null;
         };
+        /**
+         * BatchAnswer
+         * @description A clip with a problem does not stop the others.
+         */
+        BatchAnswer: {
+            /** Problems */
+            problems: components["schemas"]["BatchProblem"][];
+            /** Renders */
+            renders: components["schemas"]["RenderRead"][];
+        };
+        /** BatchProblem */
+        BatchProblem: {
+            /**
+             * Clip Id
+             * Format: uuid
+             */
+            clip_id: string;
+            /** Message */
+            message: string;
+        };
+        /** BatchRequest */
+        BatchRequest: {
+            /** Clip Ids */
+            clip_ids: string[];
+            /**
+             * Frame Rate
+             * @default source
+             * @enum {string}
+             */
+            frame_rate: "source" | "30";
+            /**
+             * Height
+             * @default 1920
+             * @enum {integer}
+             */
+            height: 1920 | 3840;
+            /** @default fast */
+            quality: components["schemas"]["Quality"];
+        };
         /** CandidateRead */
         CandidateRead: {
             /** End Ms */
@@ -784,6 +1036,83 @@ export interface components {
          * @enum {string}
          */
         CandidateStatus: "suggested" | "accepted" | "rejected";
+        /**
+         * CaptionStyle
+         * @description Sizes are parts of the height of the picture, so that they fit every export.
+         */
+        CaptionStyle: {
+            /**
+             * Animated
+             * @default true
+             */
+            animated: boolean;
+            /**
+             * Colour
+             * @default #FFFFFF
+             */
+            colour: string;
+            /** @default poppins */
+            font: components["schemas"]["FontName"];
+            /** @default colour */
+            highlight: components["schemas"]["Highlight"];
+            /**
+             * Highlight Colour
+             * @default #FFE14D
+             */
+            highlight_colour: string;
+            /**
+             * Most Words
+             * @default 4
+             */
+            most_words: number;
+            /**
+             * Outline
+             * @default 0.0035
+             */
+            outline: number;
+            /**
+             * Outline Colour
+             * @default #000000
+             */
+            outline_colour: string;
+            /**
+             * Plate
+             * @default 0
+             */
+            plate: number;
+            /**
+             * Plate Colour
+             * @default #000000
+             */
+            plate_colour: string;
+            /**
+             * Position
+             * @default 0.72
+             */
+            position: number;
+            /**
+             * Punctuation
+             * @default false
+             */
+            punctuation: boolean;
+            /**
+             * Shadow
+             * @default 0
+             */
+            shadow: number;
+            /**
+             * Size
+             * @default 0.044
+             */
+            size: number;
+            /** Strong Colour */
+            strong_colour?: string | null;
+            /**
+             * Uppercase
+             * @default false
+             */
+            uppercase: boolean;
+        };
         /** CheckRequest */
         CheckRequest: {
             /** Is Checked */
@@ -794,6 +1123,41 @@ export interface components {
          * @enum {string}
          */
         CheckStatus: "ok" | "warning" | "error";
+        /**
+         * ClipEdit
+         * @description Everything about finishing one clip.
+         */
+        ClipEdit: {
+            choices: components["schemas"]["EditChoices"];
+            /** End Ms */
+            end_ms: number;
+            /** Frame Rate */
+            frame_rate: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Framed */
+            is_framed: boolean;
+            /** @description Empty until the clip has a vertical frame. */
+            plan: components["schemas"]["PlanRead"] | null;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Renders */
+            renders: components["schemas"]["RenderRead"][];
+            /** Sizes */
+            sizes: components["schemas"]["SizeOption"][];
+            /** Start Ms */
+            start_ms: number;
+            /** Title */
+            title: string;
+            /** Versions */
+            versions: components["schemas"]["VersionRead"][];
+        };
         /** ClipRead */
         ClipRead: {
             /** Candidate Id */
@@ -889,6 +1253,37 @@ export interface components {
             /** Width */
             width: number;
         };
+        /**
+         * CutKind
+         * @description Why a piece could be left out.
+         * @enum {string}
+         */
+        CutKind: "silence" | "sound" | "word" | "unclear";
+        /**
+         * CutRead
+         * @description A piece that is left out, or could be.
+         */
+        CutRead: {
+            /** End Ms */
+            end_ms: number;
+            /** Is On */
+            is_on: boolean;
+            /**
+             * Is Rough
+             * @description The words run together here, so a cut could be heard.
+             */
+            is_rough: boolean;
+            /**
+             * Key
+             * @description Put it into `switched` to change your mind about it.
+             */
+            key: string;
+            kind: components["schemas"]["CutKind"];
+            /** Start Ms */
+            start_ms: number;
+            /** Text */
+            text: string;
+        };
         /** CutRequest */
         CutRequest: {
             /**
@@ -896,6 +1291,60 @@ export interface components {
              * @description Counted from the start of the video.
              */
             time_ms: number;
+        };
+        /**
+         * EditChoices
+         * @description What you decide on the page. Together with the transcript and the vertical frame,
+         *     it gives the plan.
+         */
+        EditChoices: {
+            /**
+             * Captions
+             * @default bold
+             */
+            captions: string | null;
+            /**
+             * Even Loudness
+             * @default true
+             */
+            even_loudness: boolean;
+            /**
+             * Headline
+             * @default
+             */
+            headline: string;
+            /**
+             * Headline Seconds
+             * @default 3
+             */
+            headline_seconds: number;
+            /**
+             * Kept Gap Ms
+             * @default 250
+             */
+            kept_gap_ms: number;
+            /**
+             * Longest Gap Ms
+             * @default 700
+             */
+            longest_gap_ms: number;
+            /**
+             * Remove Fillers
+             * @default true
+             */
+            remove_fillers: boolean;
+            /**
+             * Shorten Silences
+             * @default true
+             */
+            shorten_silences: boolean;
+            /** Switched */
+            switched?: string[];
+            /**
+             * Zooms
+             * @default false
+             */
+            zooms: boolean;
         };
         /** ErrorBody */
         ErrorBody: {
@@ -961,6 +1410,12 @@ export interface components {
          * @enum {string}
          */
         Filler: "sound" | "word";
+        /**
+         * FontName
+         * @description The fonts that come with ClipForge. All of them have Latin and Devanagari letters.
+         * @enum {string}
+         */
+        FontName: "poppins" | "baloo" | "mukta";
         /** Headline */
         Headline: {
             /**
@@ -978,6 +1433,12 @@ export interface components {
             /** Version */
             version: string;
         };
+        /**
+         * Highlight
+         * @description How the word that is being spoken stands out.
+         * @enum {string}
+         */
+        Highlight: "none" | "colour" | "box";
         /**
          * HighlightOptions
          * @description What works right now.
@@ -1268,6 +1729,34 @@ export interface components {
             /** Number */
             number: number;
         };
+        /** PictureRequest */
+        PictureRequest: {
+            choices: components["schemas"]["EditChoices"];
+            /**
+             * Time Ms
+             * @description Counted from the start of the finished clip.
+             */
+            time_ms: number;
+        };
+        /**
+         * PlanRead
+         * @description What your choices mean for this clip.
+         */
+        PlanRead: {
+            /** Caption Lines */
+            caption_lines: number;
+            /** Cuts */
+            cuts: components["schemas"]["CutRead"][];
+            /**
+             * Length Ms
+             * @description How long the finished clip will be.
+             */
+            length_ms: number;
+            /** Original Ms */
+            original_ms: number;
+            /** Zooms */
+            zooms: number;
+        };
         /**
          * Point
          * @description Where the upper left corner of a window is at one moment.
@@ -1417,6 +1906,11 @@ export interface components {
             title: string;
         };
         /**
+         * Quality
+         * @enum {string}
+         */
+        Quality: "fast" | "best";
+        /**
          * Rating
          * @description One answer of the language model, with the words that support it.
          */
@@ -1432,6 +1926,104 @@ export interface components {
          * @enum {string}
          */
         Reason: "one_person" | "speaker" | "group" | "both_talk" | "no_face" | "screen" | "unclear" | "small_faces" | "manual";
+        /**
+         * RenderRead
+         * @description One export.
+         */
+        RenderRead: {
+            /**
+             * Clip Id
+             * Format: uuid
+             */
+            clip_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Duration Ms */
+            duration_ms: number | null;
+            /** Error Message */
+            error_message: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Frame Rate */
+            frame_rate: number;
+            /** Height */
+            height: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Job Id */
+            job_id: string | null;
+            /** Message */
+            message: string;
+            /** Progress */
+            progress: number;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            quality: components["schemas"]["Quality"];
+            report: components["schemas"]["RenderReport"] | null;
+            /** Size Bytes */
+            size_bytes: number | null;
+            status: components["schemas"]["JobStatus"];
+            /** Title */
+            title: string;
+            /** Version */
+            version: number;
+            /** Width */
+            width: number;
+        };
+        /**
+         * RenderReport
+         * @description How the file was made. Shown on the page.
+         */
+        RenderReport: {
+            /** Encoder */
+            encoder: string;
+            /** Loudness After */
+            loudness_after?: number | null;
+            /** Loudness Before */
+            loudness_before?: number | null;
+            /**
+             * Notes
+             * @default []
+             */
+            notes: string[];
+            /** Pictures */
+            pictures: number;
+            /** Seconds */
+            seconds: number;
+        };
+        /** RenderRequest */
+        RenderRequest: {
+            /** @description Saved as a new version first. Empty: your last choices. */
+            choices?: components["schemas"]["EditChoices"] | null;
+            /**
+             * Frame Rate
+             * @default source
+             * @enum {string}
+             */
+            frame_rate: "source" | "30";
+            /**
+             * Height
+             * @default 1920
+             * @enum {integer}
+             */
+            height: 1920 | 3840;
+            /** @default fast */
+            quality: components["schemas"]["Quality"];
+            /**
+             * Version
+             * @description Make an old version again, exactly as it was.
+             */
+            version?: number | null;
+        };
         /**
          * RunRead
          * @description One search, and how it was done.
@@ -1589,6 +2181,24 @@ export interface components {
             start_ms: number;
         };
         /**
+         * SizeOption
+         * @description What a size means for this video.
+         */
+        SizeOption: {
+            /**
+             * Enlarged
+             * @description Above 1, the original has less detail than this size.
+             */
+            enlarged: number;
+            /**
+             * Height
+             * @enum {integer}
+             */
+            height: 1920 | 3840;
+            /** Width */
+            width: number;
+        };
+        /**
          * SourceOptions
          * @description What the New Project page needs to know before it sends anything.
          */
@@ -1714,6 +2324,28 @@ export interface components {
             /** Version */
             version: string;
         };
+        /** TemplateChange */
+        TemplateChange: {
+            /** Name */
+            name?: string | null;
+            style?: components["schemas"]["CaptionStyle"] | null;
+        };
+        /** TemplateCreate */
+        TemplateCreate: {
+            /** Name */
+            name: string;
+            style: components["schemas"]["CaptionStyle"];
+        };
+        /** TemplateRead */
+        TemplateRead: {
+            /** Id */
+            id: string;
+            /** Is Built In */
+            is_built_in: boolean;
+            /** Name */
+            name: string;
+            style: components["schemas"]["CaptionStyle"];
+        };
         /** TranscriptRead */
         TranscriptRead: {
             accuracy: components["schemas"]["Accuracy"];
@@ -1759,6 +2391,16 @@ export interface components {
              * @description How many people speak. Empty: find out.
              */
             speaker_count?: number | null;
+        };
+        /** VersionRead */
+        VersionRead: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Number */
+            number: number;
         };
         /**
          * Weights
@@ -1969,6 +2611,208 @@ export interface operations {
             };
         };
     };
+    list_templates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateRead"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    create_template: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateRead"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    delete_template: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    change_template: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateRead"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_clip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClipEdit"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     make_check_video: {
         parameters: {
             query?: never;
@@ -2134,6 +2978,94 @@ export interface operations {
             };
         };
     };
+    try_plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditChoices"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanRead"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    draw_picture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PictureRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": unknown;
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     reframe: {
         parameters: {
             query?: never;
@@ -2152,6 +3084,94 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    render_clip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenderRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RenderRead"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    save_version: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditChoices"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClipEdit"];
                 };
             };
             /** @description Client Error */
@@ -3257,6 +4277,46 @@ export interface operations {
             };
         };
     };
+    list_renders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RenderRead"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     transcribe_project: {
         parameters: {
             query?: never;
@@ -3369,6 +4429,174 @@ export interface operations {
                     "text/plain; charset=utf-8": unknown;
                     "text/vtt; charset=utf-8": unknown;
                 };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    render_many: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchAnswer"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_render: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                render_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RenderRead"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    delete_render: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                render_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    read_export_file: {
+        parameters: {
+            query?: {
+                /** @description Save the file instead of playing it. */
+                download?: boolean;
+            };
+            header?: never;
+            path: {
+                render_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A part of the file, as asked for by a player. */
+            206: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Client Error */
             "4XX": {

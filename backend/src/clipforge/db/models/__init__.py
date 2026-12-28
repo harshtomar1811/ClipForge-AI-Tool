@@ -1,6 +1,7 @@
 """All tables. Alembic imports this module to see the complete database."""
 
 from clipforge.db.models.app_setting import AppSetting
+from clipforge.db.models.editing import CaptionTemplate, ClipVersion, Render
 from clipforge.db.models.framing import ClipFraming, CropPart, FaceTrack, Shot
 from clipforge.db.models.highlight import CandidateStatus, Clip, ClipCandidate, HighlightRun
 from clipforge.db.models.job import Job, JobQueue, JobStatus
@@ -17,9 +18,11 @@ __all__ = [
     "AppSetting",
     "AssetKind",
     "CandidateStatus",
+    "CaptionTemplate",
     "Clip",
     "ClipCandidate",
     "ClipFraming",
+    "ClipVersion",
     "CropPart",
     "FaceTrack",
     "HighlightRun",
@@ -28,6 +31,7 @@ __all__ = [
     "JobStatus",
     "MediaAsset",
     "Project",
+    "Render",
     "Shot",
     "SourceType",
     "Speaker",

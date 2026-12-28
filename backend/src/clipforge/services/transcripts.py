@@ -98,6 +98,32 @@ def get_transcript(
     return transcript
 
 
+def get_sentences(
+    session: Session, project_id: uuid.UUID, start_ms: int, end_ms: int
+) -> tuple[Transcript | None, Sequence[TranscriptSegment]]:
+    """Only a part of the newest transcript. An hour has 9,000 words, and a clip has 200."""
+    transcript = session.scalar(
+        select(Transcript)
+        .where(Transcript.project_id == project_id)
+        .order_by(Transcript.version.desc())
+        .limit(1)
+    )
+    if transcript is None:
+        return None, []
+    segments = session.scalars(
+        select(TranscriptSegment)
+        .where(
+            TranscriptSegment.transcript_id == transcript.id,
+            TranscriptSegment.end_ms > start_ms,
+            TranscriptSegment.start_ms < end_ms,
+        )
+        .options(selectinload(TranscriptSegment.words))
+        .order_by(TranscriptSegment.position)
+        .execution_options(populate_existing=True)
+    ).all()
+    return transcript, segments
+
+
 def list_versions(session: Session, project_id: uuid.UUID) -> Sequence[int]:
     return session.scalars(
         select(Transcript.version)

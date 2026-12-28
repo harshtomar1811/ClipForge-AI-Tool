@@ -3,12 +3,13 @@
 Turns long videos into short vertical clips, on your own computer. Free, no
 watermark, no subscription.
 
-**Status: Task 5 of 10.** You can add videos, by upload or by YouTube link, and
+**Status: Task 6 of 10.** You can add videos, by upload or by YouTube link, and
 play them. ClipForge writes down every word with its time and speaker, in English,
 Hindi or Hinglish. It suggests the best moments, with a score, a reason and
 headlines. For a clip you accept, it finds out who speaks and plans a vertical
-frame that follows this person. You see it live and can change every part. Finished
-video files with captions come with Task 6.
+frame that follows this person. Then it cuts out pauses and fillers, adds captions and a
+headline, and makes a finished MP4 file without a watermark. The full editor comes with
+Task 7.
 
 ## Start
 
@@ -41,6 +42,7 @@ winget install --exact --id Ollama.Ollama
 | `.\clipforge evaluate-clips` | Compares the suggestions with the moments you marked. Writes `reports\clip-suggestions.md`. |
 | `.\clipforge check-framing` | Tests the vertical frame on drawn people and writes `reports\framing-check.md`. |
 | `.\clipforge evaluate-framing` | Measures the frames of your own clips. Writes `reports\clip-framing.md`. |
+| `.\clipforge check-render` | Tests finished videos: size, sound, captions, both encoders and speed. Writes `reports\render-check.md`. `--quick` leaves out 4K. |
 | `.\clipforge test` | Runs every check and test. |
 | `.\clipforge types` | Updates the TypeScript types after an API change. |
 | `.\clipforge update-links` | Gets the newest yt-dlp when YouTube links stop working. |
@@ -70,6 +72,7 @@ The API describes itself at http://127.0.0.1:8000/docs while the app runs.
 | `projects\ID\source` | Your original video. It is never changed. |
 | `projects\ID\work` | Files made from it: sound, preview, picture, camera cuts. They can be made again. |
 | `projects\ID\work\clips` | What ClipForge saw in each clip, and its check video. |
+| `projects\ID\exports` | Your finished clips. Only you delete them. |
 | `models` | The speech and topic models. Ollama keeps the language model in its own folder. |
 | `tmp` | Files that are still being written. |
 
@@ -151,6 +154,32 @@ checksums are in `backend/src/clipforge/engines/vision/weights/README.md`.
   videos. *Speaker A* comes from the voice, in the transcript.
 - **Check video** draws everything ClipForge saw into the picture.
 
+## Finishing and exporting
+
+Choose **Export** beside a framed clip. The picture on the left is drawn by the same
+program and with the same settings as the finished clip, so what you see is what you get.
+
+- **Captions:** three styles. The word that is being spoken stands out.
+- **Headline:** at the top, for the first seconds or the whole clip.
+- **Speech:** long pauses become short ones, and "um" goes where nobody will hear the
+  cut. Every piece has its own switch. Words such as "basically" are only suggested.
+- **More:** slow zooms at important words, and an even loudness of -14 LUFS.
+- **Size:** 1080 x 1920 or 2160 x 3840. The page says how much your video is enlarged.
+  Enlarging cannot bring back detail that the original does not have.
+- **Quality:** *Fast* uses the graphics card, *Best* the processor.
+
+**Export all** makes one file for every framed clip. If one fails, the others go on. Each
+export belongs to a version of your choices, and versions never change.
+
+| Font | Used in | Licence |
+| --- | --- | --- |
+| Poppins | Captions *Bold* | SIL Open Font License 1.1 |
+| Mukta | Captions *Calm* | SIL Open Font License 1.1 |
+| Baloo 2 | Captions *Spotlight* | SIL Open Font License 1.1 |
+
+All three draw English, Hinglish and Hindi. They come with ClipForge, in
+`backend/src/clipforge/engines/edit/fonts`.
+
 ## Without a graphics card
 
 `CLIPFORGE_AI_DEVICE=cpu` in `.env` switches the graphics card off. That is much
@@ -177,6 +206,9 @@ writes a log in `C:\ClipForgeData\logs`, one JSON object per line.
 | `The language model qwen3.5:4b is not installed` | Run `.\clipforge models language`. |
 | `Ollama did not use your graphics card` | Quit Ollama with the icon beside the clock, wait a moment, and open it again. |
 | The wrong person is in the vertical picture | Choose the right one below the video. **Cut here** divides a part first. |
+| `The graphics card cannot make videos now` in an export | The clip is fine, it was made on the processor. Update the NVIDIA driver to use the graphics card. |
+| `No such filter: 'ass'` or `'zscale'` | Your FFmpeg is a small build. Run `winget install --exact --id Gyan.FFmpeg`. |
+| A caption shows a wrong word | Correct it in the transcript, then export again. |
 | `EPERM` or `EBUSY` during setup | OneDrive is holding a file. Pause syncing and run setup again. |
 
 ## Licence

@@ -284,6 +284,10 @@ def set_aside(
     candidate = get_candidate(session, candidate_id)
     removed: tuple[uuid.UUID, uuid.UUID] | None = None
     if (clip := _clip_of(session, candidate)) is not None:
+        if any(render.path is not None for render in clip.renders):
+            raise ConflictError(
+                "This clip has finished exports. Delete them first, or keep the clip."
+            )
         removed = clip.project_id, clip.id
         _delete_jobs(session, clip)
         session.delete(clip)

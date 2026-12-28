@@ -22,6 +22,7 @@ from clipforge.db.base import Base, one_of
 from clipforge.db.types import UtcDateTime, utc_now
 
 if TYPE_CHECKING:
+    from clipforge.db.models.editing import ClipVersion, Render
     from clipforge.db.models.framing import ClipFraming, CropPart
     from clipforge.db.models.project import Project
     from clipforge.db.models.transcript import Transcript
@@ -101,7 +102,7 @@ class ClipCandidate(Base):
 
 
 class Clip(Base):
-    """A clip you accepted. Later tasks add the crop, the captions and the video."""
+    """A clip you accepted: its vertical frame, your edits, and the finished files."""
 
     __tablename__ = "clips"
     __table_args__ = (
@@ -121,6 +122,7 @@ class Clip(Base):
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utc_now)
 
     project: Mapped["Project"] = relationship(back_populates="clips")
+    candidate: Mapped[ClipCandidate | None] = relationship()
     framing: Mapped["ClipFraming | None"] = relationship(
         back_populates="clip", cascade="all, delete-orphan", passive_deletes=True
     )
@@ -129,4 +131,16 @@ class Clip(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
         order_by="CropPart.start_ms",
+    )
+    versions: Mapped[list["ClipVersion"]] = relationship(
+        back_populates="clip",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="ClipVersion.number",
+    )
+    renders: Mapped[list["Render"]] = relationship(
+        back_populates="clip",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="Render.created_at.desc()",
     )

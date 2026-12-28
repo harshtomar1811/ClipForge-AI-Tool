@@ -1,5 +1,6 @@
 import {
   ArrowLeftIcon,
+  ClapperboardIcon,
   DownloadIcon,
   FilmIcon,
   FrameIcon,
@@ -48,7 +49,11 @@ export function FramingPage() {
   const frame = useFrameClip()
   const refresh = useRefreshCrops()
 
-  const jobs = project.data?.jobs.filter((job) => job.clip_id === clipId) ?? []
+  // Exports of the same clip have their own page.
+  const jobs =
+    project.data?.jobs.filter(
+      (job) => job.clip_id === clipId && [FRAMING_STAGE, CHECK_VIDEO_STAGE].includes(job.stage),
+    ) ?? []
   const working = jobs.find(isActive)
   const wasWorking = useRef(false)
   useEffect(() => {
@@ -75,15 +80,23 @@ export function FramingPage() {
         </Link>
         <PageHeader title={title}>
           {crop.data && (
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={working !== undefined || frame.isPending}
-              onClick={() => frame.mutate(clipId)}
-            >
-              <RefreshCwIcon />
-              Frame again
-            </Button>
+            <>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={working !== undefined || frame.isPending}
+                onClick={() => frame.mutate(clipId)}
+              >
+                <RefreshCwIcon />
+                Frame again
+              </Button>
+              <Button asChild size="sm">
+                <Link to={`/clips/${projectId}/${clipId}/export`}>
+                  <ClapperboardIcon />
+                  Finish and export
+                </Link>
+              </Button>
+            </>
           )}
         </PageHeader>
       </div>

@@ -3,6 +3,7 @@
     projects/<project id>/source    your original video, never changed
     projects/<project id>/work      files made from it, which can be made again
     projects/<project id>/work/clips/<clip id>   the same, for one clip
+    projects/<project id>/exports   finished clips, deleted only by you
     tmp/uploads                     uploads that are still arriving
     tmp/jobs/<job id>               files a running job is still writing
     tmp/deleted                     notes about projects whose files must go
@@ -45,6 +46,9 @@ class Storage:
 
     def clip_path(self, project_id: uuid.UUID, clip_id: uuid.UUID, name: str) -> Path:
         return self._clip_dir(project_id, clip_id) / name
+
+    def export_path(self, project_id: uuid.UUID, render_id: uuid.UUID) -> Path:
+        return self.project_dir(project_id) / "exports" / f"{render_id}.mp4"
 
     def _clip_dir(self, project_id: uuid.UUID, clip_id: uuid.UUID) -> Path:
         return self.work_path(project_id, "clips") / str(clip_id)

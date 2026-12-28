@@ -38,7 +38,7 @@ from clipforge.engines.media.youtube import find_video_id
 from clipforge.engines.speech.models import SPEAKER_MODEL, ModelStore
 from clipforge.engines.speech.types import Language, TranscriptFile
 from clipforge.schemas.media import AssetResult, SourceFacts
-from clipforge.services import framing, highlights
+from clipforge.services import framing, highlights, renders
 from clipforge.services import jobs as job_service
 from clipforge.services.transcripts import save_transcript
 from clipforge.storage.files import Storage
@@ -199,11 +199,12 @@ LABELS = {step.stage: step.label for step in STEPS} | {
     highlights.STAGE: "Find the best moments",
     framing.STAGE: "Frame a clip",
     framing.CHECK_VIDEO: "Draw the check video",
+    renders.STAGE: "Export a clip",
 }
 
 # You start these yourself, for a video that is ready. They do not belong to preparing it,
 # and if one fails, the video is still fine.
-SIDE_STAGES = (highlights.STAGE, framing.STAGE, framing.CHECK_VIDEO)
+SIDE_STAGES = (highlights.STAGE, framing.STAGE, framing.CHECK_VIDEO, renders.STAGE)
 
 
 def look_at(settings: Settings, project: Project, assets: Assets) -> Situation:
@@ -258,6 +259,8 @@ class Pipeline:
                 highlights.save_highlights(session, self.storage, job, result)
             elif stage == framing.STAGE:
                 framing.save_framing(session, self.storage, job, result)
+            elif stage == renders.STAGE:
+                renders.save_render(session, self.storage, job, result)
             return []
         project = session.get_one(Project, job.project_id)
         step = next(step for step in STEPS if step.stage == stage)
