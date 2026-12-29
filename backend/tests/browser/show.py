@@ -21,22 +21,24 @@ from clipforge.db.models import (
     JobStatus,
     MediaAsset,
     Project,
+    Render,
     Shot,
     Transcript,
 )
-from clipforge.db.session import session_scope
+from clipforge.db.session import get_session_factory, session_scope
 from clipforge.engines.highlights.score import Weights
 from clipforge.engines.highlights.types import Criterion
 from clipforge.engines.media.inspect import inspect_video
 from clipforge.engines.media.tools import Tools
 from clipforge.engines.speech.types import Language, Segment, TranscriptFile, TranscriptWord
 from clipforge.jobs import dispatch
-from clipforge.services import framing, projects
+from clipforge.services import editing, framing, projects
 from clipforge.services.transcripts import save_transcript
 from clipforge.storage.files import Storage
 from clipforge.tools import drawn_people
 from clipforge.tools.sample_stories import FOLDER as SAMPLES
 from media import make
+from social.studio import make_clip
 
 LENGTH_MS = 24_000
 CLIP = (1_600, 17_600)
@@ -68,11 +70,47 @@ def make_router(settings: Settings, samples: Path) -> APIRouter:
         with session_scope() as session:
             return _copy_project(session, project_id)
 
+    finished = make_clip(samples)
+
+    @router.post("/finished")
+    def add_finished(clip_id: uuid.UUID) -> dict[str, str]:
+        """A finished file for this clip, without waiting for a real export."""
+        with get_session_factory()() as session:
+            render_id = _add_render(session, settings, clip_id, finished)
+            session.commit()
+            return {"render_id": render_id}
+
     @router.get("/samples")
     def list_samples() -> dict[str, str]:
         return {path.stem: str(path) for path in samples.glob("*.mp4")}
 
     return router
+
+
+def _add_render(session: Session, settings: Settings, clip_id: uuid.UUID, file: Path) -> str:
+    clip, render_id = session.get_one(Clip, clip_id), uuid.uuid4()
+    storage = Storage(settings.data_dir)
+    path = storage.export_path(clip.project_id, render_id)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(file, path)
+    choices = editing.current_choices(session, clip)
+    version = editing.save_version(session, settings, clip, choices)
+    session.add(
+        Render(
+            id=render_id,
+            clip_id=clip_id,
+            version_id=version.id,
+            width=1080,
+            height=1920,
+            frame_rate_num=25,
+            frame_rate_den=1,
+            quality="fast",
+            path=storage.relative(path),
+            size_bytes=path.stat().st_size,
+            duration_ms=5_000,
+        )
+    )
+    return str(render_id)
 
 
 def _prepare(settings: Settings, samples: Path) -> uuid.UUID:

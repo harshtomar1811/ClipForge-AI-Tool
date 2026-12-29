@@ -3,12 +3,14 @@
 from fastapi import APIRouter
 
 from clipforge.api.v1 import (
+    accounts,
     editor,
     exports,
     framing,
     highlights,
     jobs,
     media,
+    posts,
     projects,
     system,
     transcripts,
@@ -27,5 +29,7 @@ router.include_router(highlights.router)
 router.include_router(framing.router)
 router.include_router(editor.router)
 router.include_router(exports.router)
+router.include_router(accounts.router)
+router.include_router(posts.router)
 router.include_router(jobs.router)
 router.include_router(media.router)

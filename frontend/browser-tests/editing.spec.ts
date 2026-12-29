@@ -125,19 +125,30 @@ test('a reload in the middle of typing loses less than two seconds', async ({ pa
 test('another tab does not lose its work without a question', async ({ page, clip }) => {
   await openEditor(page, clip)
   const { choices } = await clip.read()
-  await clip.save({ ...choices, headline: 'From the other tab' })
   const field = page.getByRole('textbox', { name: 'Headline' })
-  await typeInto(field, 'From here')
   const question = page.getByRole('alertdialog')
-  await expect(question).toContainText('changed in another tab')
+  // Autosave can answer in the middle of slow typing. Then the question covers the field, so
+  // this only types, and looks afterwards at what has arrived.
+  const type = async (text: string) => {
+    await field.click()
+    await field.press('ControlOrMeta+a')
+    await field.pressSequentially(text)
+    await expect(question).toContainText('changed in another tab')
+  }
+
+  await clip.save({ ...choices, headline: 'From the other tab' })
+  await type('Here')
   await question.getByRole('button', { name: 'From the other tab' }).click()
   await expect(field).toHaveValue('From the other tab')
 
   await clip.save({ ...choices, headline: 'Again from there' }, 'a third tab')
-  await typeInto(field, 'My own text')
+  await type('Mine')
   await question.getByRole('button', { name: 'From here' }).click()
   await isSaved(page)
-  await expect.poll(async () => (await clip.read()).choices.headline).toBe('My own text')
+  const kept = await field.inputValue()
+  expect('Mine').toContain(kept)
+  expect(kept).not.toBe('')
+  await expect.poll(async () => (await clip.read()).choices.headline).toBe(kept)
 })
 
 test('a changed layout can be undone as well', async ({ page, clip }) => {

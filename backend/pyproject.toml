@@ -10,16 +10,24 @@ dependencies = [
     # Newer versions of "av" no longer work with faster-whisper 1.2.
     "av<19",
     "celery[redis]>=5.7,<6",
+    # Encrypts the sign-in tokens of Instagram and TikTok.
+    "cryptography>=46",
     "faster-whisper>=1.2.1,<2",
     "fastapi>=0.168,<0.169",
     # Measures the width of caption texts. Already needed by pyannote-audio.
     "fonttools>=4.69,<5",
+    # Keeps the key for these tokens in the Credential Manager of Windows.
+    "keyring>=25,<26",
     "nvidia-ml-py>=13",
     "psutil>=7,<8",
     "pyannote-audio>=4.2,<5",
     "pydantic>=2.14,<3",
     "pydantic-settings>=2.16,<3",
+    # Talks to Instagram and TikTok. Already needed by yt-dlp and pyannote-audio.
+    "requests>=2.34,<3",
     "sqlalchemy>=2.1,<2.2",
+    # Time zones, which Windows does not bring along for Python.
+    "tzdata>=2026.1; sys_platform == 'win32'",
     # The last version that is published for CUDA 12, which faster-whisper needs.
     # On Windows, setup replaces it with the build for graphics cards.
     "torch==2.14.1",
@@ -44,6 +52,7 @@ dev = [
     "pytest>=9,<10",
     "ruff>=0.17,<0.18",
     "types-psutil>=7",
+    "types-requests>=2.33",
 ]
 
 [build-system]

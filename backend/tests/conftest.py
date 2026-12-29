@@ -60,6 +60,8 @@ def settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[config
     monkeypatch.setenv("CLIPFORGE_JOB_RETRY_DELAY_SECONDS", "0")
     # The same result on every computer. Tests for the graphics card ask for it.
     monkeypatch.setenv("CLIPFORGE_AI_DEVICE", "cpu")
+    # Your real Credential Manager must not take part. This key opens nothing outside of tests.
+    monkeypatch.setenv("CLIPFORGE_TOKEN_KEY", "dGVzdHMtb25seS1ub3QtYS1yZWFsLWtleS0xMjM0NTY=")
     # Nobody listens here. A real Ollama on this computer must not take part.
     monkeypatch.setenv("CLIPFORGE_OLLAMA_URL", "http://127.0.0.1:1")
     _clear_caches()

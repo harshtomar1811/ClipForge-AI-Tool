@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
 
+from cryptography.fernet import Fernet
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -44,7 +45,7 @@ class Settings(BaseSettings):
     max_upload_gb: int = Field(default=10, ge=1, le=100)
 
     # Pasted YouTube links. YouTube does not allow one app to download videos and
-    # also upload through its API, so Task 8 will need this switched off.
+    # also upload through its API. So ClipForge only prepares posts for YouTube.
     youtube_links_enabled: bool = True
 
     # Speech. "auto" uses the graphics card and falls back to the processor.
@@ -59,6 +60,22 @@ class Settings(BaseSettings):
     # The language model that judges clips. It runs in Ollama, on this computer.
     ollama_url: str = "http://127.0.0.1:11434"
     language_model: str = "qwen3.5:4b"
+
+    # Publishing. These values come from your own free apps at Meta and TikTok.
+    meta_app_id: str = ""
+    meta_app_secret: SecretStr = SecretStr("")
+    # Only for apps with "Facebook Login for Business".
+    meta_config_id: str = ""
+    tiktok_client_key: str = ""
+    tiktok_client_secret: SecretStr = SecretStr("")
+    # Only after TikTok has checked your app. Before that, posts can be seen only by you.
+    tiktok_audited: bool = False
+    # How late a post may be before ClipForge asks you instead of sending it.
+    post_grace_minutes: int = Field(default=15, ge=1, le=24 * 60)
+    # Encrypts the sign-ins on a server without a Credential Manager. Leave it empty on Windows.
+    token_key: SecretStr = SecretStr("")
+    # Only for tests: a stand-in for the platforms on this computer.
+    social_test_server: str = ""
 
     # Services
     database_url: str = ""
@@ -100,6 +117,25 @@ class Settings(BaseSettings):
             raise ValueError(
                 "CLIPFORGE_OLLAMA_URL must be on this computer, for example http://127.0.0.1:11434"
             )
+        return value
+
+    @field_validator("social_test_server")
+    @classmethod
+    def _test_server_must_be_local(cls, value: str) -> str:
+        # Your sign-ins would go to this address, so it can never be another computer.
+        address = urlsplit(value)
+        if value and (address.scheme != "http" or address.hostname != "127.0.0.1"):
+            raise ValueError("CLIPFORGE_SOCIAL_TEST_SERVER must begin with http://127.0.0.1")
+        return value
+
+    @field_validator("token_key")
+    @classmethod
+    def _key_must_fit(cls, value: SecretStr) -> SecretStr:
+        if value.get_secret_value():
+            try:
+                Fernet(value.get_secret_value())
+            except ValueError as error:
+                raise ValueError("CLIPFORGE_TOKEN_KEY is not a valid key") from error
         return value
 
     @field_validator("language_model")

@@ -5,6 +5,7 @@ import {
   EllipsisVerticalIcon,
   PencilIcon,
   PlayIcon,
+  SendIcon,
   Trash2Icon,
   TriangleAlertIcon,
 } from 'lucide-react'
@@ -228,6 +229,14 @@ function ClipCard({
                   Vertical frame
                 </Link>
               </MenuItem>
+              {render?.status === 'completed' && (
+                <MenuItem asChild>
+                  <Link to={`/posts/new?render=${render.id}`}>
+                    <SendIcon />
+                    Post it
+                  </Link>
+                </MenuItem>
+              )}
               {onRemove && (
                 <MenuItem
                   disabled={isBusy}

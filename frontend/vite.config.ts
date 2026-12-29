@@ -5,6 +5,8 @@ import react from '@vitejs/plugin-react'
 import { loadEnv } from 'vite'
 import { defineConfig } from 'vitest/config'
 
+import { patientAgent } from './dev/patientAgent.ts'
+
 export default defineConfig(({ mode }) => {
   // The backend and the frontend read the same .env file in the main folder.
   const env = loadEnv(mode, fileURLToPath(new URL('..', import.meta.url)), 'CLIPFORGE_')
@@ -26,7 +28,15 @@ export default defineConfig(({ mode }) => {
       port: webPort,
       strictPort: true,
       // The browser talks to one address only. Vite passes /api on to FastAPI.
-      proxy: { '/api': `http://127.0.0.1:${apiPort}` },
+      proxy: {
+        '/api': {
+          target: `http://127.0.0.1:${apiPort}`,
+          changeOrigin: true,
+          agent: patientAgent(),
+          // One request, one connection.
+          headers: { connection: 'close' },
+        },
+      },
     },
     test: {
       environment: 'jsdom',

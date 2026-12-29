@@ -1,5 +1,6 @@
-import { CircleXIcon, DownloadIcon, PlayIcon, Trash2Icon } from 'lucide-react'
+import { CircleXIcon, DownloadIcon, PlayIcon, SendIcon, Trash2Icon } from 'lucide-react'
 import { useState } from 'react'
+import { Link } from 'react-router'
 
 import { isRunning, renderUrl, useDeleteRender, type Render } from '@/api/exports'
 import { useCancelJob } from '@/api/jobs'
@@ -50,6 +51,12 @@ export function FinishedExports({ renders }: { renders: Render[] }) {
                         <DownloadIcon />
                         Download
                       </a>
+                    </Button>
+                    <Button asChild size="sm" variant="outline">
+                      <Link to={`/posts/new?render=${render.id}`}>
+                        <SendIcon />
+                        Post
+                      </Link>
                     </Button>
                   </>
                 )}

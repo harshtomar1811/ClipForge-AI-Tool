@@ -32,9 +32,11 @@ _SECRET_TEXT = (
     (re.compile(r"\bhf_[0-9A-Za-z]{10,}"), HIDDEN),
     # user:password@host inside a connection address.
     (re.compile(r"(\w+://[^\s:/@]+):[^\s@/]+@"), rf"\1:{HIDDEN}@"),
-    # code=..., access_token=... in a web address.
+    # The same with "OAuth", which Instagram wants for uploads.
+    (re.compile(r"\b(OAuth)\s+[\w\-.~+/|]{16,}=*"), rf"\1 {HIDDEN}"),
+    # code=..., client_secret=... in a web address or a form.
     (
-        re.compile(r"(?i)\b((?:access_|refresh_)?token|code|secret|password)=[^\s&]+"),
+        re.compile(r"(?i)\b(\w*(?:token|code|secret|password|verifier|signature|state))=[^\s&]+"),
         rf"\1={HIDDEN}",
     ),
 )
@@ -160,5 +162,6 @@ def configure_logging(settings: Settings, process_name: str) -> None:
         logger.propagate = True
     logging.getLogger("uvicorn.access").disabled = True
     # These repeat what our own messages already say.
-    for name in ("watchfiles", "celery.worker.strategy", "celery.app.trace"):
+    # `urllib3` would write down the addresses of platforms, `keyring` says nothing useful.
+    for name in ("watchfiles", "celery.worker.strategy", "celery.app.trace", "urllib3", "keyring"):
         logging.getLogger(name).setLevel(logging.WARNING)

@@ -25,6 +25,7 @@ from clipforge.engines.render.types import FULL_HD, ULTRA_HD, Quality, Size, Sou
 from clipforge.jobs.stages.render import RenderResult, RenderTask
 from clipforge.services import editing
 from clipforge.services import jobs as job_service
+from clipforge.services.posts import refuse_if_waiting
 from clipforge.services.uploads import check_disk_space
 from clipforge.storage.files import Storage
 
@@ -174,6 +175,7 @@ def list_renders(session: Session, project_id: uuid.UUID) -> Sequence[Render]:
 def delete_render(session: Session, settings: Settings, render_id: uuid.UUID) -> None:
     """Remove an export and its file. Only you do this, never ClipForge by itself."""
     render = get_render(session, render_id)
+    refuse_if_waiting(session, Render.id == render_id)
     storage = Storage(settings.data_dir)
     path = storage.export_path(render.clip.project_id, render.id)
     try:

@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from clipforge.core import config
 from clipforge.core.config import Settings
 from clipforge.core.errors import QueueUnavailableError
 from clipforge.core.processes import kill_process_tree
@@ -18,6 +19,8 @@ from clipforge.db.session import session_scope
 from clipforge.jobs import presence
 from clipforge.jobs.dispatch import dispatch
 from clipforge.services import jobs
+from social import studio
+from social.fake_platforms import TIKTOK, run_fake_platforms
 
 pytestmark = [pytest.mark.redis, pytest.mark.usefixtures("redis", "database")]
 
@@ -126,3 +129,43 @@ def test_a_stopped_redis_gives_a_clear_error_quickly(monkeypatch: pytest.MonkeyP
     with pytest.raises(QueueUnavailableError, match="not running"):
         dispatch(uuid.uuid4(), "cpu")
     assert time.monotonic() - started < 3
+
+
+def test_a_worker_publishes_planned_posts_and_survives_being_killed(
+    start_worker: Callable[[str], subprocess.Popen[bytes]],
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """The power goes off in the middle of an upload. The next start finishes the post."""
+    with run_fake_platforms() as platforms:
+        monkeypatch.setenv("CLIPFORGE_SOCIAL_TEST_SERVER", platforms.url)
+        monkeypatch.setenv("CLIPFORGE_TIKTOK_CLIENT_KEY", TIKTOK["client_key"])
+        monkeypatch.setenv("CLIPFORGE_TIKTOK_CLIENT_SECRET", TIKTOK["client_secret"])
+        config.get_settings.cache_clear()
+        settings = config.get_settings()
+        render = studio.add_render(settings, studio.make_clip(tmp_path))
+        account = studio.connect(client, "tiktok")
+        # Slow enough to be interrupted: about ten seconds.
+        platforms.slow_seconds = 1.0
+        worker = start_worker("cpu")
+        post = studio.write_post(client, "tiktok", render, account)
+        studio.approve(client, post)
+
+        def wait(condition: Callable[[], bool], seconds: float) -> None:
+            end = time.monotonic() + seconds
+            while not condition():
+                assert time.monotonic() < end, client.get(f"/api/v1/posts/{post['id']}").text
+                time.sleep(0.1)
+
+        wait(lambda: any(upload.data for upload in platforms.uploads.values()), 30)
+        kill_process_tree(worker.pid)
+        assert client.get(f"/api/v1/posts/{post['id']}").json()["status"] == "publishing"
+        assert platforms.published == []
+        platforms.slow_seconds = 0
+
+        time.sleep(10)  # A real start takes longer than this.
+        start_worker("cpu")
+        address = f"/api/v1/posts/{post['id']}"
+        wait(lambda: client.get(address).json()["status"] == "published", 60)
+        assert (len(platforms.uploads), len(platforms.published)) == (1, 1)

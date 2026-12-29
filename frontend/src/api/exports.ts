@@ -93,6 +93,16 @@ export function useCaptionTemplates() {
   })
 }
 
+/** One export, also an old one that no list shows any more. */
+export function useRender(renderId: string | null) {
+  return useQuery({
+    queryKey: [...rendersKey, 'one', renderId],
+    queryFn: ({ signal }) => request<Render>(`/renders/${renderId}`, { signal }),
+    enabled: renderId !== null,
+    retry: false,
+  })
+}
+
 /** All exports of a project. */
 export function useRenders(projectId: string, isEnabled = true) {
   return useQuery({

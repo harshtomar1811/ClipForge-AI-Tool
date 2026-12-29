@@ -1,9 +1,11 @@
 import {
   ActivityIcon,
+  CalendarClockIcon,
   CirclePlusIcon,
   FolderIcon,
   LayoutDashboardIcon,
   ListVideoIcon,
+  PlugIcon,
   ScissorsIcon,
   type LucideIcon,
 } from 'lucide-react'
@@ -19,6 +21,8 @@ export const navigation: NavigationItem[] = [
   { label: 'New project', path: '/new', icon: CirclePlusIcon },
   { label: 'Projects', path: '/projects', icon: FolderIcon },
   { label: 'Generated clips', path: '/clips', icon: ScissorsIcon },
+  { label: 'Scheduled posts', path: '/posts', icon: CalendarClockIcon },
   { label: 'Processing queue', path: '/queue', icon: ListVideoIcon },
+  { label: 'Connected accounts', path: '/accounts', icon: PlugIcon },
   { label: 'System status', path: '/system', icon: ActivityIcon },
 ]

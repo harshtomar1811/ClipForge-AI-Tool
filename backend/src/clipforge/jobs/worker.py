@@ -13,6 +13,7 @@ from clipforge.core.logging import configure_logging
 from clipforge.db.models import JobQueue
 from clipforge.jobs.celery_app import celery_app
 from clipforge.jobs.maintenance import Maintenance
+from clipforge.jobs.publisher import Publisher
 from clipforge.jobs.supervisor import Supervisor
 
 logger = logging.getLogger(__name__)
@@ -52,6 +53,8 @@ def main(arguments: list[str] | None = None) -> None:
     configure_logging(settings, process_name)
     _supervisor = Supervisor(settings)
     maintenance = Maintenance(settings, queue)
+    # Planned posts have exactly one clock, in the worker that is never busy for long.
+    publisher = Publisher(settings) if queue == JobQueue.CPU else None
 
     # Celery calls these at the right moment. `weak=False` keeps them alive.
     def on_logging(**_: Any) -> None:
@@ -60,8 +63,12 @@ def main(arguments: list[str] | None = None) -> None:
     def on_ready(**_: Any) -> None:
         logger.info("Worker is ready", extra={"queue": queue.value})
         maintenance.start()
+        if publisher is not None:
+            publisher.start()
 
     def on_shutdown(**_: Any) -> None:
+        if publisher is not None:
+            publisher.stop()
         maintenance.stop()
 
     signals.setup_logging.connect(on_logging, weak=False)

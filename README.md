@@ -3,13 +3,14 @@
 Turns long videos into short vertical clips, on your own computer. Free, no
 watermark, no subscription.
 
-**Status: Task 7 of 10.** You can add videos, by upload or by YouTube link, and
+**Status: Task 8 of 10.** You can add videos, by upload or by YouTube link, and
 play them. ClipForge writes down every word with its time and speaker, in English,
 Hindi or Hinglish. It suggests the best moments, with a score, a reason and
 headlines. For a clip you accept, it finds out who speaks and plans a vertical
 frame that follows this person. In the editor you trim the clip, delete words from the
 text to cut them out of the video, and choose captions and a headline. ClipForge then
-makes a finished MP4 file without a watermark. Publishing comes with Task 8.
+makes a finished MP4 file without a watermark. You plan when a clip appears: Instagram
+and TikTok are posted for you, and posts for YouTube are prepared for your own upload.
 
 ## Start
 
@@ -193,6 +194,33 @@ change. **Versions** in the tab **Export** brings an old one back.
 All three draw English, Hinglish and Hindi. They come with ClipForge, in
 `backend/src/clipforge/engines/edit/fonts`.
 
+## Publishing
+
+Open **Scheduled posts**, or press **Post** beside a finished export. Write a text,
+choose a time, look at everything once more, and approve it. Nothing is sent without
+your approval, and a changed post needs a new one.
+
+| Platform | How it works | What you need |
+| --- | --- | --- |
+| YouTube | ClipForge prepares file, title and text. You upload it and paste the link. | Nothing |
+| Instagram | ClipForge posts a Reel. | A professional account that is connected to a Facebook Page, and a free app at Meta |
+| TikTok | ClipForge posts a video. | A free app at TikTok. Until TikTok has checked it, only you can see the posts, and your account must be private while it posts |
+
+Why YouTube is different: ClipForge can fetch videos from pasted YouTube links, and
+YouTube does not allow such an app to upload through its interface as well.
+
+- **Setting up:** the page **Connected accounts** says which lines are missing in `.env`,
+  and which address to enter at Meta or TikTok. Never share the two secrets.
+- **Your sign-in:** you sign in on the platform's own page. ClipForge gets a key (token)
+  for your account. It is encrypted in the database, and the key that opens it lies in the
+  Credential Manager of Windows. **Disconnect** gives the permission back.
+- **The computer must be on** at the planned time, and ClipForge must be running. A post
+  that is more than 15 minutes late is not sent. ClipForge asks you instead.
+- **Never twice:** after a lost connection or a crash, ClipForge first asks the platform
+  how far the post came. If there is no clear answer, it asks you to look, and does not
+  send it again.
+- Only post videos that belong to you, or that you have permission to post.
+
 ## Without a graphics card
 
 `CLIPFORGE_AI_DEVICE=cpu` in `.env` switches the graphics card off. That is much
@@ -222,6 +250,10 @@ writes a log in `C:\ClipForgeData\logs`, one JSON object per line.
 | `The graphics card cannot make videos now` in an export | The clip is fine, it was made on the processor. Update the NVIDIA driver to use the graphics card. |
 | `No such filter: 'ass'` or `'zscale'` | Your FFmpeg is a small build. Run `winget install --exact --id Gyan.FFmpeg`. |
 | A caption shows a wrong word | Double-click the word in the editor and correct it, then export again. |
+| `No Instagram account was found` | It must be a professional account that is connected to a Facebook Page. Select this Page when you sign in. |
+| `your TikTok account must be private while you post` | TikTok has not checked your app. In TikTok, choose Settings, Privacy, Private account. |
+| `Instagram does not say if this post exists` | Open Instagram and look. Then press **Yes, it is there** or **No, it is not there**. |
+| `Connect the account again` | The sign-in has ended. Open **Connected accounts** and connect it once more. |
 | `This clip was changed in another tab` | The same clip is open twice. Choose which changes you want to keep. |
 | `EPERM` or `EBUSY` during setup | OneDrive is holding a file. Pause syncing and run setup again. |
 

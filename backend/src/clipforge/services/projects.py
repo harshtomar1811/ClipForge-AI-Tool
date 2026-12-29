@@ -42,6 +42,7 @@ from clipforge.services.pipeline import (
     load_assets,
     look_at,
 )
+from clipforge.services.posts import refuse_if_waiting
 from clipforge.storage.files import Storage, move_into_place
 
 
@@ -349,6 +350,7 @@ def delete_project(session: Session, settings: Settings, project_id: uuid.UUID) 
     is gone, and stops.
     """
     project, _ = get_project(session, project_id)
+    refuse_if_waiting(session, Clip.project_id == project_id)
     session.delete(project)
     session.commit()
     Storage(settings.data_dir).delete_project(project_id)

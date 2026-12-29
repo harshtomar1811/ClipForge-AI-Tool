@@ -4,6 +4,80 @@
  */
 
 export interface paths {
+    "/api/v1/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List your connected accounts */
+        get: operations["list_accounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts/{account_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Disconnect an account
+         * @description Gives the permission back and deletes the keys. Planned posts become drafts.
+         */
+        delete: operations["disconnect_account"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts/{account_id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask the platform what is allowed */
+        post: operations["check_account"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts/{platform}/connect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Begin to connect an account
+         * @description You sign in on the platform's own page. ClipForge never sees your password.
+         */
+        post: operations["connect_account"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/candidates/{candidate_id}/accept": {
         parameters: {
             query?: never;
@@ -612,6 +686,137 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platforms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the platforms and what they need */
+        get: operations["list_platforms"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List all posts */
+        get: operations["list_posts"];
+        put?: never;
+        /** Write a draft */
+        post: operations["create_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/posts/{post_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a post and its history */
+        get: operations["get_post"];
+        /** Change a post that is not approved */
+        put: operations["change_post"];
+        post?: never;
+        /**
+         * Delete a post
+         * @description Only in ClipForge. A published post stays on its platform.
+         */
+        delete: operations["delete_post"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/posts/{post_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve a post, for now or for later */
+        post: operations["approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/posts/{post_id}/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say what you did or saw yourself
+         * @description For posts you upload yourself, and for posts where the platform gave no clear answer.
+         */
+        post: operations["finish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/posts/{post_id}/take-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop a planned post
+         * @description The post becomes a draft. Possible until the moment it begins.
+         */
+        post: operations["take_back_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/posts/{post_id}/text": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download title and text */
+        get: operations["read_post_text"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects": {
         parameters: {
             query?: never;
@@ -1053,6 +1258,56 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** AccountRead */
+        AccountRead: {
+            /**
+             * Connected At
+             * Format: date-time
+             */
+            connected_at: string;
+            /** Display Name */
+            display_name: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Planned Posts */
+            planned_posts: number;
+            platform: components["schemas"]["PlatformName"];
+            /**
+             * Problem
+             * @description Empty: the account works.
+             */
+            problem: string;
+            /**
+             * Verified At
+             * @description When the first real post from ClipForge appeared there.
+             */
+            verified_at: string | null;
+        };
+        /**
+         * AccountStateRead
+         * @description What the platform allows right now.
+         */
+        AccountStateRead: {
+            /** Comments Off */
+            comments_off: boolean;
+            /** Duets Off */
+            duets_off: boolean;
+            /** Limit */
+            limit: number | null;
+            /** Longest Ms */
+            longest_ms: number | null;
+            /** Privacy Options */
+            privacy_options: string[];
+            /** Stitches Off */
+            stitches_off: boolean;
+            /** Used */
+            used: number | null;
+        };
         /**
          * Accuracy
          * @description Measured on the sentences that you checked. Never an estimate.
@@ -1066,6 +1321,29 @@ export interface components {
             word_error_rate: number | null;
             /** Wrong Words */
             wrong_words: number;
+        };
+        /** ApproveRequest */
+        ApproveRequest: {
+            /**
+             * Content
+             * @description `content` of the post that you looked at.
+             */
+            content: string;
+            /**
+             * Local Time
+             * @description As on your clock, without a zone. Empty: now.
+             */
+            local_time?: string | null;
+            /**
+             * Rights Confirmed
+             * @default false
+             */
+            rights_confirmed: boolean;
+            /**
+             * Time Zone
+             * @example Asia/Kolkata
+             */
+            time_zone: string;
         };
         /**
          * AssetKind
@@ -1422,6 +1700,14 @@ export interface components {
             /** Value */
             value: string;
         };
+        /** ConnectAnswer */
+        ConnectAnswer: {
+            /**
+             * Address
+             * @description The sign-in page of the platform. Open it in this tab.
+             */
+            address: string;
+        };
         /**
          * Criterion
          * @description The eight questions behind every score.
@@ -1635,6 +1921,25 @@ export interface components {
             /** Request Id */
             request_id: string | null;
         };
+        /** EventRead */
+        EventRead: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Code */
+            code: string;
+            /** Is Problem */
+            is_problem: boolean;
+            /**
+             * Log Id
+             * @description The number that the platform's support asks for.
+             */
+            log_id: string;
+            /** Text */
+            text: string;
+        };
         /**
          * ExportFormat
          * @enum {string}
@@ -1683,6 +1988,22 @@ export interface components {
          */
         Filler: "sound" | "word";
         /**
+         * FinishRequest
+         * @description You uploaded the post yourself, or looked if it is there.
+         */
+        FinishRequest: {
+            /**
+             * Exists
+             * @default true
+             */
+            exists: boolean;
+            /**
+             * Link
+             * @default
+             */
+            link: string;
+        };
+        /**
          * FontName
          * @description The fonts that come with ClipForge. All of them have Latin and Devanagari letters.
          * @enum {string}
@@ -1702,6 +2023,19 @@ export interface components {
             /** Label */
             label: string;
             name: components["schemas"]["FontName"];
+        };
+        /** GoodbyeRead */
+        GoodbyeRead: {
+            /**
+             * Changed Posts
+             * @description Planned posts that are drafts again.
+             */
+            changed_posts: number;
+            /**
+             * Is Revoked
+             * @description The platform confirmed that the keys are worthless now.
+             */
+            is_revoked: boolean;
         };
         /** Headline */
         Headline: {
@@ -2155,6 +2489,56 @@ export interface components {
             zooms: components["schemas"]["Zoom"][];
         };
         /**
+         * PlatformName
+         * @enum {string}
+         */
+        PlatformName: "youtube" | "instagram" | "tiktok";
+        /**
+         * PlatformRead
+         * @description What a platform needs, and what it accepts.
+         */
+        PlatformRead: {
+            /**
+             * Can Connect
+             * @description False: ClipForge prepares posts, and you upload them.
+             */
+            can_connect: boolean;
+            /**
+             * Counts Bytes
+             * @description Letters outside of English count more than once.
+             */
+            counts_bytes: boolean;
+            /**
+             * Is Limited
+             * @description TikTok: posts can be seen only by you.
+             */
+            is_limited: boolean;
+            /** Longest Text */
+            longest_text: number;
+            /** Longest Title */
+            longest_title: number;
+            /**
+             * Missing
+             * @description Settings in .env that are still empty.
+             */
+            missing: string[];
+            /** Most Tags */
+            most_tags: number | null;
+            name: components["schemas"]["PlatformName"];
+            /**
+             * Redirect
+             * @description The address to enter in your app at the platform.
+             */
+            redirect: string;
+            /** Title */
+            title: string;
+            /**
+             * Upload Page
+             * @description Where you upload a video yourself.
+             */
+            upload_page: string;
+        };
+        /**
          * Point
          * @description Where the upper left corner of a window is at one moment.
          */
@@ -2166,6 +2550,257 @@ export interface components {
             /** Y */
             y: number;
         };
+        /** PostDetail */
+        PostDetail: {
+            /** Account Id */
+            account_id: string | null;
+            /** Account Name */
+            account_name: string;
+            /**
+             * By Hand
+             * @description You upload this post yourself.
+             */
+            by_hand: boolean;
+            /** Can Change */
+            can_change: boolean;
+            /** Clip Title */
+            clip_title: string;
+            /**
+             * Content
+             * @description Stands for what you see. Send it back to approve.
+             */
+            content: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Due At */
+            due_at: string | null;
+            /** Events */
+            events: components["schemas"]["EventRead"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Link */
+            link: string;
+            /**
+             * Needs Rights
+             * @description The video came from a link.
+             */
+            needs_rights: boolean;
+            /**
+             * Next At
+             * @description When ClipForge looks again.
+             */
+            next_at: string | null;
+            options: components["schemas"]["PostOptions"];
+            /** Picture */
+            picture: string;
+            platform: components["schemas"]["PlatformName"];
+            /** Problem */
+            problem: string;
+            /** Problem Code */
+            problem_code: string;
+            /**
+             * Problems
+             * @description As long as there is one, you cannot approve.
+             */
+            problems: string[];
+            /**
+             * Progress
+             * @description Of the upload, 0 to 1.
+             */
+            progress: number | null;
+            /** Published At */
+            published_at: string | null;
+            /** @description Empty: the video was deleted. */
+            render: components["schemas"]["RenderRead"] | null;
+            status: components["schemas"]["PostStatus"];
+            /** Text */
+            text: string;
+            /** Time Zone */
+            time_zone: string;
+            /** Title */
+            title: string;
+            trouble: components["schemas"]["Trouble"] | null;
+            /** Warnings */
+            warnings: string[];
+        };
+        /**
+         * PostOptions
+         * @description What only some platforms know. Everything that shares more is off at first.
+         */
+        PostOptions: {
+            /**
+             * Allow Comments
+             * @default false
+             */
+            allow_comments: boolean;
+            /**
+             * Allow Duets
+             * @default false
+             */
+            allow_duets: boolean;
+            /**
+             * Allow Stitches
+             * @default false
+             */
+            allow_stitches: boolean;
+            /**
+             * Cover Ms
+             * @default 0
+             */
+            cover_ms: number;
+            /**
+             * Is Ai Generated
+             * @default false
+             */
+            is_ai_generated: boolean;
+            /**
+             * Is Paid Partnership
+             * @default false
+             */
+            is_paid_partnership: boolean;
+            /**
+             * Privacy
+             * @description Empty: you must choose first.
+             * @default
+             */
+            privacy: string;
+            /**
+             * Promotes Own Brand
+             * @default false
+             */
+            promotes_own_brand: boolean;
+            /**
+             * Share To Feed
+             * @default true
+             */
+            share_to_feed: boolean;
+        };
+        /** PostRead */
+        PostRead: {
+            /** Account Id */
+            account_id: string | null;
+            /** Account Name */
+            account_name: string;
+            /**
+             * By Hand
+             * @description You upload this post yourself.
+             */
+            by_hand: boolean;
+            /** Can Change */
+            can_change: boolean;
+            /** Clip Title */
+            clip_title: string;
+            /**
+             * Content
+             * @description Stands for what you see. Send it back to approve.
+             */
+            content: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Due At */
+            due_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Link */
+            link: string;
+            /**
+             * Needs Rights
+             * @description The video came from a link.
+             */
+            needs_rights: boolean;
+            /**
+             * Next At
+             * @description When ClipForge looks again.
+             */
+            next_at: string | null;
+            options: components["schemas"]["PostOptions"];
+            /** Picture */
+            picture: string;
+            platform: components["schemas"]["PlatformName"];
+            /** Problem */
+            problem: string;
+            /** Problem Code */
+            problem_code: string;
+            /**
+             * Problems
+             * @description As long as there is one, you cannot approve.
+             */
+            problems: string[];
+            /**
+             * Progress
+             * @description Of the upload, 0 to 1.
+             */
+            progress: number | null;
+            /** Published At */
+            published_at: string | null;
+            /** @description Empty: the video was deleted. */
+            render: components["schemas"]["RenderRead"] | null;
+            status: components["schemas"]["PostStatus"];
+            /** Text */
+            text: string;
+            /** Time Zone */
+            time_zone: string;
+            /** Title */
+            title: string;
+            trouble: components["schemas"]["Trouble"] | null;
+            /** Warnings */
+            warnings: string[];
+        };
+        /** PostSave */
+        PostSave: {
+            /**
+             * Account Id
+             * @description Empty: you upload this post yourself.
+             */
+            account_id?: string | null;
+            /**
+             * @default {
+             *       "allow_comments": false,
+             *       "allow_duets": false,
+             *       "allow_stitches": false,
+             *       "cover_ms": 0,
+             *       "is_ai_generated": false,
+             *       "is_paid_partnership": false,
+             *       "privacy": "",
+             *       "promotes_own_brand": false,
+             *       "share_to_feed": true
+             *     }
+             */
+            options: components["schemas"]["PostOptions"];
+            platform: components["schemas"]["PlatformName"];
+            /**
+             * Render Id
+             * Format: uuid
+             */
+            render_id: string;
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+        };
+        /**
+         * PostStatus
+         * @enum {string}
+         */
+        PostStatus: "draft" | "planned" | "publishing" | "published" | "your_turn" | "missed" | "unclear" | "failed";
         /** ProjectDetail */
         ProjectDetail: {
             /** Assets */
@@ -2924,6 +3559,12 @@ export interface components {
              */
             speaker_count?: number | null;
         };
+        /**
+         * Trouble
+         * @description What helps when a platform says no.
+         * @enum {string}
+         */
+        Trouble: "temporary" | "reconnect" | "limit" | "setup" | "refused";
         /** VersionDetail */
         VersionDetail: {
             choices: components["schemas"]["EditChoices"];
@@ -3054,6 +3695,164 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    list_accounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountRead"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    disconnect_account: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoodbyeRead"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    check_account: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountStateRead"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    connect_account: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                platform: components["schemas"]["PlatformName"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectAnswer"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     accept: {
         parameters: {
             query?: never;
@@ -4529,6 +5328,414 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    list_platforms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformRead"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    list_posts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostRead"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    create_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostSave"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    change_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostSave"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    delete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    finish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinishRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    take_back_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    read_post_text: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": unknown;
+                };
             };
             /** @description Client Error */
             "4XX": {

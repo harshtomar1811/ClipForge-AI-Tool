@@ -6,6 +6,7 @@
     projects/<project id>/exports   finished clips, deleted only by you
     tmp/uploads                     uploads that are still arriving
     tmp/jobs/<job id>               files a running job is still writing
+    tmp/posts                       copies for platforms, while a post is sent
     tmp/deleted                     notes about projects whose files must go
 
 A file is always written under tmp and moved into place when it is complete. The
@@ -55,6 +56,10 @@ class Storage:
 
     def job_dir(self, job_id: uuid.UUID) -> Path:
         return self.root / "tmp" / "jobs" / str(job_id)
+
+    def post_copy_path(self, post_id: uuid.UUID) -> Path:
+        """A copy in the form that a platform wants. It lives only while the post is sent."""
+        return self.root / "tmp" / "posts" / f"{post_id}.mp4"
 
     def relative(self, path: Path) -> str:
         """The form stored in the database: from the data folder, with forward slashes."""
@@ -116,6 +121,14 @@ class Storage:
             with suppress(OSError):
                 if upload.stat().st_mtime < limit:
                     upload.unlink()
+
+    def clean_post_copies(self, busy: set[uuid.UUID]) -> None:
+        """Remove copies of posts that are not on their way any more."""
+        names = {str(post_id) for post_id in busy}
+        for copy in (self.root / "tmp" / "posts").glob("*"):
+            if copy.stem not in names or copy.suffix == ".part":
+                with suppress(OSError):
+                    copy.unlink()
 
     def _deletion_note(self, project_id: uuid.UUID) -> Path:
         return self.root / "tmp" / "deleted" / str(project_id)

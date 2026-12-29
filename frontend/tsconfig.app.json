@@ -23,5 +23,7 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "tests", "browser-tests"]
+  "include": ["src", "tests", "browser-tests"],
+  // Runs in Node.js, not in a browser.
+  "exclude": ["tests/patientAgent.test.ts"]
 }

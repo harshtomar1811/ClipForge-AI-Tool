@@ -7,6 +7,13 @@ from clipforge.db.models.highlight import CandidateStatus, Clip, ClipCandidate, 
 from clipforge.db.models.job import Job, JobQueue, JobStatus
 from clipforge.db.models.media_asset import AssetKind, MediaAsset
 from clipforge.db.models.project import Project, SourceType
+from clipforge.db.models.social import (
+    Post,
+    PostEvent,
+    PostStatus,
+    SocialAccount,
+    SocialLogin,
+)
 from clipforge.db.models.transcript import (
     Speaker,
     Transcript,
@@ -31,9 +38,14 @@ __all__ = [
     "JobQueue",
     "JobStatus",
     "MediaAsset",
+    "Post",
+    "PostEvent",
+    "PostStatus",
     "Project",
     "Render",
     "Shot",
+    "SocialAccount",
+    "SocialLogin",
     "SourceType",
     "Speaker",
     "Transcript",

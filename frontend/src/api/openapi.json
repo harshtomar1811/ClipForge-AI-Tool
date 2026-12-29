@@ -17,6 +17,133 @@
         "title": "AcceptRequest",
         "type": "object"
       },
+      "AccountRead": {
+        "properties": {
+          "connected_at": {
+            "format": "date-time",
+            "title": "Connected At",
+            "type": "string"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "planned_posts": {
+            "title": "Planned Posts",
+            "type": "integer"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/PlatformName"
+          },
+          "problem": {
+            "description": "Empty: the account works.",
+            "title": "Problem",
+            "type": "string"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the first real post from ClipForge appeared there.",
+            "title": "Verified At"
+          }
+        },
+        "required": [
+          "id",
+          "platform",
+          "name",
+          "display_name",
+          "problem",
+          "connected_at",
+          "verified_at",
+          "planned_posts"
+        ],
+        "title": "AccountRead",
+        "type": "object"
+      },
+      "AccountStateRead": {
+        "description": "What the platform allows right now.",
+        "properties": {
+          "comments_off": {
+            "title": "Comments Off",
+            "type": "boolean"
+          },
+          "duets_off": {
+            "title": "Duets Off",
+            "type": "boolean"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          },
+          "longest_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longest Ms"
+          },
+          "privacy_options": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Privacy Options",
+            "type": "array"
+          },
+          "stitches_off": {
+            "title": "Stitches Off",
+            "type": "boolean"
+          },
+          "used": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Used"
+          }
+        },
+        "required": [
+          "used",
+          "limit",
+          "longest_ms",
+          "privacy_options",
+          "comments_off",
+          "duets_off",
+          "stitches_off"
+        ],
+        "title": "AccountStateRead",
+        "type": "object"
+      },
       "Accuracy": {
         "description": "Measured on the sentences that you checked. Never an estimate.",
         "properties": {
@@ -51,6 +178,47 @@
           "word_error_rate"
         ],
         "title": "Accuracy",
+        "type": "object"
+      },
+      "ApproveRequest": {
+        "properties": {
+          "content": {
+            "description": "`content` of the post that you looked at.",
+            "title": "Content",
+            "type": "string"
+          },
+          "local_time": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "As on your clock, without a zone. Empty: now.",
+            "title": "Local Time"
+          },
+          "rights_confirmed": {
+            "default": false,
+            "title": "Rights Confirmed",
+            "type": "boolean"
+          },
+          "time_zone": {
+            "examples": [
+              "Asia/Kolkata"
+            ],
+            "maxLength": 64,
+            "title": "Time Zone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "content",
+          "time_zone"
+        ],
+        "title": "ApproveRequest",
         "type": "object"
       },
       "AssetKind": {
@@ -807,6 +975,20 @@
         "title": "ColourRead",
         "type": "object"
       },
+      "ConnectAnswer": {
+        "properties": {
+          "address": {
+            "description": "The sign-in page of the platform. Open it in this tab.",
+            "title": "Address",
+            "type": "string"
+          }
+        },
+        "required": [
+          "address"
+        ],
+        "title": "ConnectAnswer",
+        "type": "object"
+      },
       "Criterion": {
         "description": "The eight questions behind every score.",
         "enum": [
@@ -1254,6 +1436,41 @@
         "title": "ErrorDetail",
         "type": "object"
       },
+      "EventRead": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "is_problem": {
+            "title": "Is Problem",
+            "type": "boolean"
+          },
+          "log_id": {
+            "description": "The number that the platform's support asks for.",
+            "title": "Log Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "text",
+          "is_problem",
+          "code",
+          "log_id"
+        ],
+        "title": "EventRead",
+        "type": "object"
+      },
       "ExportFormat": {
         "enum": [
           "txt",
@@ -1349,6 +1566,24 @@
         "title": "Filler",
         "type": "string"
       },
+      "FinishRequest": {
+        "description": "You uploaded the post yourself, or looked if it is there.",
+        "properties": {
+          "exists": {
+            "default": true,
+            "title": "Exists",
+            "type": "boolean"
+          },
+          "link": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Link",
+            "type": "string"
+          }
+        },
+        "title": "FinishRequest",
+        "type": "object"
+      },
       "FontName": {
         "description": "The fonts that come with ClipForge. All of them have Latin and Devanagari letters.",
         "enum": [
@@ -1390,6 +1625,26 @@
           "descent"
         ],
         "title": "FontRead",
+        "type": "object"
+      },
+      "GoodbyeRead": {
+        "properties": {
+          "changed_posts": {
+            "description": "Planned posts that are drafts again.",
+            "title": "Changed Posts",
+            "type": "integer"
+          },
+          "is_revoked": {
+            "description": "The platform confirmed that the keys are worthless now.",
+            "title": "Is Revoked",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "is_revoked",
+          "changed_posts"
+        ],
+        "title": "GoodbyeRead",
         "type": "object"
       },
       "Headline": {
@@ -2371,6 +2626,94 @@
         "title": "PlanRead",
         "type": "object"
       },
+      "PlatformName": {
+        "enum": [
+          "youtube",
+          "instagram",
+          "tiktok"
+        ],
+        "title": "PlatformName",
+        "type": "string"
+      },
+      "PlatformRead": {
+        "description": "What a platform needs, and what it accepts.",
+        "properties": {
+          "can_connect": {
+            "description": "False: ClipForge prepares posts, and you upload them.",
+            "title": "Can Connect",
+            "type": "boolean"
+          },
+          "counts_bytes": {
+            "description": "Letters outside of English count more than once.",
+            "title": "Counts Bytes",
+            "type": "boolean"
+          },
+          "is_limited": {
+            "description": "TikTok: posts can be seen only by you.",
+            "title": "Is Limited",
+            "type": "boolean"
+          },
+          "longest_text": {
+            "title": "Longest Text",
+            "type": "integer"
+          },
+          "longest_title": {
+            "title": "Longest Title",
+            "type": "integer"
+          },
+          "missing": {
+            "description": "Settings in .env that are still empty.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "most_tags": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Most Tags"
+          },
+          "name": {
+            "$ref": "#/components/schemas/PlatformName"
+          },
+          "redirect": {
+            "description": "The address to enter in your app at the platform.",
+            "title": "Redirect",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "upload_page": {
+            "description": "Where you upload a video yourself.",
+            "title": "Upload Page",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "title",
+          "can_connect",
+          "missing",
+          "redirect",
+          "is_limited",
+          "longest_title",
+          "longest_text",
+          "counts_bytes",
+          "most_tags",
+          "upload_page"
+        ],
+        "title": "PlatformRead",
+        "type": "object"
+      },
       "Point": {
         "description": "Where the upper left corner of a window is at one moment.",
         "properties": {
@@ -2394,6 +2737,552 @@
         ],
         "title": "Point",
         "type": "object"
+      },
+      "PostDetail": {
+        "properties": {
+          "account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
+          "account_name": {
+            "title": "Account Name",
+            "type": "string"
+          },
+          "by_hand": {
+            "description": "You upload this post yourself.",
+            "title": "By Hand",
+            "type": "boolean"
+          },
+          "can_change": {
+            "title": "Can Change",
+            "type": "boolean"
+          },
+          "clip_title": {
+            "title": "Clip Title",
+            "type": "string"
+          },
+          "content": {
+            "description": "Stands for what you see. Send it back to approve.",
+            "title": "Content",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "due_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/EventRead"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "link": {
+            "title": "Link",
+            "type": "string"
+          },
+          "needs_rights": {
+            "description": "The video came from a link.",
+            "title": "Needs Rights",
+            "type": "boolean"
+          },
+          "next_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When ClipForge looks again.",
+            "title": "Next At"
+          },
+          "options": {
+            "$ref": "#/components/schemas/PostOptions"
+          },
+          "picture": {
+            "title": "Picture",
+            "type": "string"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/PlatformName"
+          },
+          "problem": {
+            "title": "Problem",
+            "type": "string"
+          },
+          "problem_code": {
+            "title": "Problem Code",
+            "type": "string"
+          },
+          "problems": {
+            "description": "As long as there is one, you cannot approve.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Of the upload, 0 to 1.",
+            "title": "Progress"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "render": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RenderRead"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Empty: the video was deleted."
+          },
+          "status": {
+            "$ref": "#/components/schemas/PostStatus"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "time_zone": {
+            "title": "Time Zone",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "trouble": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Trouble"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "platform",
+          "account_id",
+          "account_name",
+          "by_hand",
+          "clip_title",
+          "render",
+          "picture",
+          "title",
+          "text",
+          "options",
+          "status",
+          "due_at",
+          "time_zone",
+          "published_at",
+          "link",
+          "content",
+          "problems",
+          "warnings",
+          "needs_rights",
+          "can_change",
+          "progress",
+          "problem",
+          "problem_code",
+          "trouble",
+          "next_at",
+          "created_at",
+          "events"
+        ],
+        "title": "PostDetail",
+        "type": "object"
+      },
+      "PostOptions": {
+        "description": "What only some platforms know. Everything that shares more is off at first.",
+        "properties": {
+          "allow_comments": {
+            "default": false,
+            "title": "Allow Comments",
+            "type": "boolean"
+          },
+          "allow_duets": {
+            "default": false,
+            "title": "Allow Duets",
+            "type": "boolean"
+          },
+          "allow_stitches": {
+            "default": false,
+            "title": "Allow Stitches",
+            "type": "boolean"
+          },
+          "cover_ms": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Cover Ms",
+            "type": "integer"
+          },
+          "is_ai_generated": {
+            "default": false,
+            "title": "Is Ai Generated",
+            "type": "boolean"
+          },
+          "is_paid_partnership": {
+            "default": false,
+            "title": "Is Paid Partnership",
+            "type": "boolean"
+          },
+          "privacy": {
+            "default": "",
+            "description": "Empty: you must choose first.",
+            "maxLength": 40,
+            "title": "Privacy",
+            "type": "string"
+          },
+          "promotes_own_brand": {
+            "default": false,
+            "title": "Promotes Own Brand",
+            "type": "boolean"
+          },
+          "share_to_feed": {
+            "default": true,
+            "title": "Share To Feed",
+            "type": "boolean"
+          }
+        },
+        "title": "PostOptions",
+        "type": "object"
+      },
+      "PostRead": {
+        "properties": {
+          "account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
+          "account_name": {
+            "title": "Account Name",
+            "type": "string"
+          },
+          "by_hand": {
+            "description": "You upload this post yourself.",
+            "title": "By Hand",
+            "type": "boolean"
+          },
+          "can_change": {
+            "title": "Can Change",
+            "type": "boolean"
+          },
+          "clip_title": {
+            "title": "Clip Title",
+            "type": "string"
+          },
+          "content": {
+            "description": "Stands for what you see. Send it back to approve.",
+            "title": "Content",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "due_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "link": {
+            "title": "Link",
+            "type": "string"
+          },
+          "needs_rights": {
+            "description": "The video came from a link.",
+            "title": "Needs Rights",
+            "type": "boolean"
+          },
+          "next_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When ClipForge looks again.",
+            "title": "Next At"
+          },
+          "options": {
+            "$ref": "#/components/schemas/PostOptions"
+          },
+          "picture": {
+            "title": "Picture",
+            "type": "string"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/PlatformName"
+          },
+          "problem": {
+            "title": "Problem",
+            "type": "string"
+          },
+          "problem_code": {
+            "title": "Problem Code",
+            "type": "string"
+          },
+          "problems": {
+            "description": "As long as there is one, you cannot approve.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Of the upload, 0 to 1.",
+            "title": "Progress"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "render": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RenderRead"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Empty: the video was deleted."
+          },
+          "status": {
+            "$ref": "#/components/schemas/PostStatus"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "time_zone": {
+            "title": "Time Zone",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "trouble": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Trouble"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "platform",
+          "account_id",
+          "account_name",
+          "by_hand",
+          "clip_title",
+          "render",
+          "picture",
+          "title",
+          "text",
+          "options",
+          "status",
+          "due_at",
+          "time_zone",
+          "published_at",
+          "link",
+          "content",
+          "problems",
+          "warnings",
+          "needs_rights",
+          "can_change",
+          "progress",
+          "problem",
+          "problem_code",
+          "trouble",
+          "next_at",
+          "created_at"
+        ],
+        "title": "PostRead",
+        "type": "object"
+      },
+      "PostSave": {
+        "properties": {
+          "account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Empty: you upload this post yourself.",
+            "title": "Account Id"
+          },
+          "options": {
+            "$ref": "#/components/schemas/PostOptions",
+            "default": {
+              "allow_comments": false,
+              "allow_duets": false,
+              "allow_stitches": false,
+              "cover_ms": 0,
+              "is_ai_generated": false,
+              "is_paid_partnership": false,
+              "privacy": "",
+              "promotes_own_brand": false,
+              "share_to_feed": true
+            }
+          },
+          "platform": {
+            "$ref": "#/components/schemas/PlatformName"
+          },
+          "render_id": {
+            "format": "uuid",
+            "title": "Render Id",
+            "type": "string"
+          },
+          "text": {
+            "default": "",
+            "maxLength": 10000,
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "platform",
+          "render_id"
+        ],
+        "title": "PostSave",
+        "type": "object"
+      },
+      "PostStatus": {
+        "enum": [
+          "draft",
+          "planned",
+          "publishing",
+          "published",
+          "your_turn",
+          "missed",
+          "unclear",
+          "failed"
+        ],
+        "title": "PostStatus",
+        "type": "string"
       },
       "ProjectDetail": {
         "properties": {
@@ -4223,6 +5112,18 @@
         "title": "TranscriptRequest",
         "type": "object"
       },
+      "Trouble": {
+        "description": "What helps when a platform says no.",
+        "enum": [
+          "temporary",
+          "reconnect",
+          "limit",
+          "setup",
+          "refused"
+        ],
+        "title": "Trouble",
+        "type": "string"
+      },
       "VersionDetail": {
         "properties": {
           "choices": {
@@ -4455,6 +5356,210 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/accounts": {
+      "get": {
+        "operationId": "list_accounts",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AccountRead"
+                  },
+                  "title": "Response List Accounts",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "List your connected accounts",
+        "tags": [
+          "publishing"
+        ]
+      }
+    },
+    "/api/v1/accounts/{account_id}": {
+      "delete": {
+        "description": "Gives the permission back and deletes the keys. Planned posts become drafts.",
+        "operationId": "disconnect_account",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoodbyeRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Disconnect an account",
+        "tags": [
+          "publishing"
+        ]
+      }
+    },
+    "/api/v1/accounts/{account_id}/check": {
+      "post": {
+        "operationId": "check_account",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountStateRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Ask the platform what is allowed",
+        "tags": [
+          "publishing"
+        ]
+      }
+    },
+    "/api/v1/accounts/{platform}/connect": {
+      "post": {
+        "description": "You sign in on the platform's own page. ClipForge never sees your password.",
+        "operationId": "connect_account",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "platform",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PlatformName"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Begin to connect an account",
+        "tags": [
+          "publishing"
+        ]
+      }
+    },
     "/api/v1/candidates/{candidate_id}/accept": {
       "post": {
         "operationId": "accept",
@@ -6511,6 +7616,534 @@
         "summary": "Play or download a file",
         "tags": [
           "media"
+        ]
+      }
+    },
+    "/api/v1/platforms": {
+      "get": {
+        "operationId": "list_platforms",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlatformRead"
+                  },
+                  "title": "Response List Platforms",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "List the platforms and what they need",
+        "tags": [
+          "publishing"
+        ]
+      }
+    },
+    "/api/v1/posts": {
+      "get": {
+        "operationId": "list_posts",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PostRead"
+                  },
+                  "title": "Response List Posts",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "List all posts",
+        "tags": [
+          "publishing"
+        ]
+      },
+      "post": {
+        "operationId": "create_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostSave"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Write a draft",
+        "tags": [
+          "publishing"
+        ]
+      }
+    },
+    "/api/v1/posts/{post_id}": {
+      "delete": {
+        "description": "Only in ClipForge. A published post stays on its platform.",
+        "operationId": "delete_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "post_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Post Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Delete a post",
+        "tags": [
+          "publishing"
+        ]
+      },
+      "get": {
+        "operationId": "get_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "post_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Post Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Read a post and its history",
+        "tags": [
+          "publishing"
+        ]
+      },
+      "put": {
+        "operationId": "change_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "post_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Post Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostSave"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Change a post that is not approved",
+        "tags": [
+          "publishing"
+        ]
+      }
+    },
+    "/api/v1/posts/{post_id}/approve": {
+      "post": {
+        "operationId": "approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "post_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Post Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Approve a post, for now or for later",
+        "tags": [
+          "publishing"
+        ]
+      }
+    },
+    "/api/v1/posts/{post_id}/finish": {
+      "post": {
+        "description": "For posts you upload yourself, and for posts where the platform gave no clear answer.",
+        "operationId": "finish_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "post_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Post Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinishRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Say what you did or saw yourself",
+        "tags": [
+          "publishing"
+        ]
+      }
+    },
+    "/api/v1/posts/{post_id}/take-back": {
+      "post": {
+        "description": "The post becomes a draft. Possible until the moment it begins.",
+        "operationId": "take_back_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "post_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Post Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Stop a planned post",
+        "tags": [
+          "publishing"
+        ]
+      }
+    },
+    "/api/v1/posts/{post_id}/text": {
+      "get": {
+        "operationId": "read_post_text",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "post_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Post Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {}
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Download title and text",
+        "tags": [
+          "publishing"
         ]
       }
     },

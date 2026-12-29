@@ -68,7 +68,29 @@ const EXPECTED = [
   'status=2152398850',
 ]
 
+const pause = (milliseconds: number) => new Promise((done) => setTimeout(done, milliseconds))
+
+/** Asks again when Windows was too busy to connect. Nothing was sent then. See dev/patientAgent. */
+async function patiently<Result>(ask: () => Promise<Result>) {
+  for (const milliseconds of [100, 300, 900]) {
+    try {
+      return await ask()
+    } catch (error) {
+      if (!String(error).includes('connect ETIMEDOUT')) throw error
+      await pause(milliseconds)
+    }
+  }
+  return ask()
+}
+
 export const test = base.extend<{ clip: TestClip; problems: string[] }>({
+  request: async ({ request }, provide) => {
+    for (const method of ['get', 'post', 'put'] as const) {
+      const ask = request[method].bind(request)
+      request[method] = (...options) => patiently(() => ask(...options))
+    }
+    await provide(request)
+  },
   clip: async ({ request }, provide) => {
     const ids = await answer<{ project_id: string; clip_id: string }>(
       await request.post(`${API}/test/project`),
@@ -79,10 +101,13 @@ export const test = base.extend<{ clip: TestClip; problems: string[] }>({
   problems: [
     async ({ page }, provide) => {
       const problems: string[] = []
-      page.on('pageerror', (error) => problems.push(String(error)))
+      const note = (text: string) => {
+        if (!EXPECTED.some((expected) => text.includes(expected))) problems.push(text)
+      }
+      // Firefox reports the same thing sometimes here, and sometimes there.
+      page.on('pageerror', (error) => note(String(error)))
       page.on('console', (message) => {
-        const isExpected = EXPECTED.some((text) => message.text().includes(text))
-        if (message.type() === 'error' && !isExpected) problems.push(message.text())
+        if (message.type() === 'error') note(message.text())
       })
       await provide(problems)
       expect(problems).toEqual([])

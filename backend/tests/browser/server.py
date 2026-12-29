@@ -2,10 +2,11 @@
 
     python tests/browser/server.py --port 8123 --web-port 5273 --folder C:\\some\\empty\\folder
 
-Everything is real except for three things that would need downloads or a queue:
-the speech models are tiny and always write the same sentence, a small program answers
-instead of the language model, and jobs run one after the other in this process instead of
-in Celery. The prepared video shows two drawn people who talk with computer voices.
+Everything is real except for things that would need downloads, a queue or the internet:
+the speech models are tiny and always write the same sentence, small programs answer
+instead of the language model, Instagram and TikTok, and jobs run one after the other in
+this process instead of in Celery. The prepared video shows two drawn people who talk with
+computer voices.
 """
 
 import argparse
@@ -16,7 +17,12 @@ import shutil
 import sys
 import threading
 import uuid
+from datetime import timedelta
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from clipforge.core.config import Settings
 
 TESTS = Path(__file__).resolve().parents[1]
 # Weights are made once and then used again, because that takes some seconds.
@@ -36,6 +42,8 @@ def _prepare_settings(options: argparse.Namespace) -> None:
         "CLIPFORGE_REDIS_URL": "redis://127.0.0.1:1/0",
         "CLIPFORGE_LOG_LEVEL": "WARNING",
         "CLIPFORGE_JOB_HEARTBEAT_SECONDS": "0.3",
+        # Your real Credential Manager must not take part.
+        "CLIPFORGE_TOKEN_KEY": "dGVzdHMtb25seS1ub3QtYS1yZWFsLWtleS0xMjM0NTY=",
     }
 
 
@@ -56,6 +64,15 @@ def _work_through_jobs() -> None:
     for _ in range(2):
         threading.Thread(target=work, daemon=True).start()
     dispatch.wait_for_all = waiting.join  # type: ignore[attr-defined]
+
+
+def _publish_quickly(settings: "Settings") -> None:
+    """The clock for planned posts, without the long breaks between two questions."""
+    from clipforge.jobs.publisher import Publisher
+    from clipforge.services import publishing
+
+    publishing.FIRST_LOOKS = timedelta(seconds=0.5)
+    Publisher(settings, interval=0.3).start()
 
 
 def _install_tiny_models(folder: Path) -> None:
@@ -89,9 +106,17 @@ def main() -> None:
     _prepare_settings(options)
     sys.path.insert(0, str(TESTS))
     from llm.fake_ollama import run_fake_ollama
+    from social.fake_platforms import META, TIKTOK, run_fake_platforms
 
-    with run_fake_ollama() as ollama:
-        os.environ["CLIPFORGE_OLLAMA_URL"] = ollama.url
+    with run_fake_ollama() as ollama, run_fake_platforms() as platforms:
+        os.environ |= {
+            "CLIPFORGE_OLLAMA_URL": ollama.url,
+            "CLIPFORGE_SOCIAL_TEST_SERVER": platforms.url,
+            "CLIPFORGE_META_APP_ID": META["client_id"],
+            "CLIPFORGE_META_APP_SECRET": META["client_secret"],
+            "CLIPFORGE_TIKTOK_CLIENT_KEY": TIKTOK["client_key"],
+            "CLIPFORGE_TIKTOK_CLIENT_SECRET": TIKTOK["client_secret"],
+        }
         import uvicorn
 
         from browser import show
@@ -103,6 +128,7 @@ def main() -> None:
         settings.create_directories()
         migrations.upgrade()
         _work_through_jobs()
+        _publish_quickly(settings)
         _install_tiny_models(settings.model_dir)
         app = create_app()
         app.include_router(show.make_router(settings, options.folder / "samples"))
