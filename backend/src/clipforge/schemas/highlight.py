@@ -15,6 +15,7 @@ from clipforge.engines.highlights.types import (
     Criterion,
     Headline,
     Rating,
+    Wish,
 )
 from clipforge.engines.speech.types import RunReport
 
@@ -36,6 +37,14 @@ class HighlightRequest(BaseModel):
         if self.max_seconds - self.min_seconds < 5:
             raise ValueError("The longest clip must be at least 5 seconds longer than the shortest")
         return self
+
+    def as_wish(self) -> Wish:
+        return Wish(
+            min_ms=self.min_seconds * 1000,
+            max_ms=self.max_seconds * 1000,
+            wanted=self.wanted,
+            topic=self.topic,
+        )
 
 
 class CriterionRead(BaseModel):
@@ -118,8 +127,11 @@ class ClipRead(BaseModel):
     id: uuid.UUID
     candidate_id: uuid.UUID | None
     title: str
-    start_ms: int
+    start_ms: int = Field(description="With your changes from the editor.")
     end_ms: int
     created_at: datetime
+    changed_at: datetime
+    is_edited: bool = Field(description="You changed something in the editor.")
+    picture: str = Field(description="The address of a small vertical picture.")
     is_framed: bool = Field(description="The vertical frame is planned.")
     parts_to_check: int = Field(description="Where ClipForge was not sure about the frame.")

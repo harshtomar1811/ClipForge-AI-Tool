@@ -23,6 +23,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from clipforge.core.config import Settings
+from clipforge.core.errors import AppError
 from clipforge.db.models import (
     AssetKind,
     Job,
@@ -32,6 +33,7 @@ from clipforge.db.models import (
     Project,
     SourceType,
 )
+from clipforge.engines.highlights.types import Wish
 from clipforge.engines.media.encoders import gpu_encoding_works
 from clipforge.engines.media.tools import Tools
 from clipforge.engines.media.youtube import find_video_id
@@ -44,6 +46,9 @@ from clipforge.services.transcripts import save_transcript
 from clipforge.storage.files import Storage
 
 logger = logging.getLogger(__name__)
+
+# The name of this wish in `import_options` of a project.
+FIND_CLIPS = "find_clips"
 
 Assets = dict[AssetKind, MediaAsset]
 
@@ -279,9 +284,30 @@ class Pipeline:
         if step.makes == AssetKind.TRANSCRIPT:
             text = self.storage.absolute(made.path).read_text(encoding="utf-8")
             save_transcript(session, project, TranscriptFile.model_validate_json(text))
+            return [*self.advance(session, project), *self._find_clips(session, project)]
         elif step.makes == AssetKind.SHOTS:
             framing.save_shots(session, self.storage, project, made.path)
         return self.advance(session, project)
+
+    def _find_clips(self, session: Session, project: Project) -> list[Job]:
+        """Go on with the search for clips, if you wished that when you added the video."""
+        wish = project.import_options.get(FIND_CLIPS)
+        if wish is None:
+            return []
+        # Only once. A second transcript should not start a search by surprise.
+        project.import_options = {
+            key: value for key, value in project.import_options.items() if key != FIND_CLIPS
+        }
+        try:
+            return [
+                highlights.create_search(
+                    session, self.settings, project.id, Wish.model_validate(wish)
+                )
+            ]
+        except AppError as error:
+            # For example: nobody speaks in this video. The transcript is still fine.
+            logger.info("No search for clips", extra={"reason": error.message})
+            return []
 
     def params(self, step: Step, now: Situation) -> dict[str, Any] | None:
         """What the stage gets to know. Different values mean different work."""

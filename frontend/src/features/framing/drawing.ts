@@ -1,10 +1,13 @@
-import type { Crop, Part } from '@/api/framing'
+import type { Crop, CropWindow, Layout, Part } from '@/api/framing'
 import { facesAt, windowAt } from '@/features/framing/geometry'
+import { token } from '@/lib/tokens'
 
-/** One colour for each person, on the picture and in the list. From light to be readable. */
-export const PEOPLE_COLOURS = ['#a78bfa', '#38bdf8', '#4ade80', '#fb923c', '#f472b6', '#facc15']
+const PEOPLE = 6
 
-export const colourOf = (person: number) => PEOPLE_COLOURS[person % PEOPLE_COLOURS.length]!
+const nameOf = (person: number) => `person-${(person % PEOPLE) + 1}`
+
+/** One colour for each person, on the picture and in the list. */
+export const colourOf = (person: number) => `var(--${nameOf(person)})`
 
 type Painter = CanvasRenderingContext2D
 
@@ -24,19 +27,19 @@ export function drawOverlay(
     return [x * width, y * height, window.width * width, window.height * height] as const
   })
   if (windows.length > 0) {
-    painter.fillStyle = 'rgb(4 6 14 / 0.55)'
+    painter.fillStyle = token('shade')
     painter.fillRect(0, 0, width, height)
     for (const window of windows) painter.clearRect(...window)
   }
   painter.lineWidth = 2 * pixelRatio
-  painter.strokeStyle = '#ffffff'
+  painter.strokeStyle = token('foreground')
   for (const [x, y, w, h] of windows) {
     painter.strokeRect(x + pixelRatio, y + pixelRatio, w - 2 * pixelRatio, h - 2 * pixelRatio)
   }
   painter.font = `600 ${12 * pixelRatio}px "Inter Variable", system-ui, sans-serif`
   painter.textBaseline = 'middle'
   for (const { person, box, talking } of facesAt(crop, time)) {
-    const colour = colourOf(person)
+    const colour = token(nameOf(person))
     const [x, y, w, h] = [box[0] * width, box[1] * height, box[2] * width, box[3] * height]
     painter.lineWidth = (talking > 0.5 ? 3 : 1.5) * pixelRatio
     painter.strokeStyle = colour
@@ -46,36 +49,39 @@ export function drawOverlay(
     const line = 20 * pixelRatio
     const label = painter.measureText(name).width + 2 * space
     const top = y > line ? y - line : y + h
-    painter.fillStyle = 'rgb(4 6 14 / 0.8)'
+    painter.fillStyle = token('shade-strong')
     painter.fillRect(x, top, label, line)
     painter.fillStyle = colour
     painter.fillText(name, x + space, top + line / 2)
   }
 }
 
-/** The vertical picture, as it will look. FFmpeg draws the real one later, in Task 6. */
+/** The vertical picture, as FFmpeg makes it later. `zoom` comes closer to one point. */
 export function drawVertical(
   painter: Painter,
   { width, height }: { width: number; height: number },
   video: HTMLVideoElement,
-  part: Part | undefined,
+  part: { layout: Layout; windows?: CropWindow[] } | undefined,
   time: number,
+  zoom = { factor: 1, x: 0.5, y: 0.5 },
 ) {
   const { videoWidth, videoHeight } = video
   if (!part || videoWidth === 0) return
-  if (part.windows.length === 0) {
+  const { windows = [] } = part
+  if (windows.length === 0) {
     drawFitted(painter, { width, height }, video)
     return
   }
-  const share = height / part.windows.length
-  part.windows.forEach((window, index) => {
+  const share = height / windows.length
+  const kept = 1 / zoom.factor
+  windows.forEach((window, index) => {
     const { x, y } = windowAt(window, time)
     painter.drawImage(
       video,
-      x * videoWidth,
-      y * videoHeight,
-      window.width * videoWidth,
-      window.height * videoHeight,
+      (x + window.width * (1 - kept) * zoom.x) * videoWidth,
+      (y + window.height * (1 - kept) * zoom.y) * videoHeight,
+      window.width * kept * videoWidth,
+      window.height * kept * videoHeight,
       0,
       index * share,
       width,
@@ -90,22 +96,15 @@ function drawFitted(
   video: HTMLVideoElement,
 ) {
   const { videoWidth, videoHeight } = video
-  // The background: the middle of the picture, large, blurred and darker.
+  // The background: the middle of the picture, large, blurred and darker, as in graph.py.
   const visible = Math.min(videoWidth, (videoHeight * width) / height)
+  const left = (videoWidth - visible) / 2
   painter.save()
-  painter.filter = `blur(${Math.round(width / 18)}px) brightness(0.55)`
-  const edge = width / 8 // The blur would make the edges transparent.
-  painter.drawImage(
-    video,
-    (videoWidth - visible) / 2,
-    0,
-    visible,
-    videoHeight,
-    -edge,
-    -edge,
-    width + 2 * edge,
-    height + 2 * edge,
-  )
+  // Blurring makes the edges transparent, so the same picture without it lies below.
+  for (const blur of ['', `blur(${Math.round(width / 9)}px) `]) {
+    painter.filter = `${blur}brightness(0.55)`
+    painter.drawImage(video, left, 0, visible, videoHeight, 0, 0, width, height)
+  }
   painter.restore()
   const scale = Math.min(width / videoWidth, height / videoHeight)
   const [w, h] = [videoWidth * scale, videoHeight * scale]

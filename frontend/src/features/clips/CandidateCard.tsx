@@ -9,6 +9,7 @@ import { formatDuration } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 type CandidateCardProps = {
+  projectId: string
   clip: Candidate
   criteria: Criterion[]
   isPlaying: boolean
@@ -20,6 +21,7 @@ type CandidateCardProps = {
 
 /** One suggestion: the headline, the reason, and what is behind the score. */
 export const CandidateCard = memo(function CandidateCard({
+  projectId,
   clip,
   criteria,
   isPlaying,
@@ -39,8 +41,18 @@ export const CandidateCard = memo(function CandidateCard({
         isPlaying && 'border-ring',
       )}
     >
-      <div className="flex gap-4">
-        <Score value={clip.total} />
+      <div className="flex gap-4 sm:gap-6">
+        <div className="relative shrink-0 self-start max-sm:contents">
+          <img
+            src={`/api/v1/projects/${projectId}/picture?time_ms=${clip.start_ms + 1_000}`}
+            alt=""
+            loading="lazy"
+            className="aspect-video w-44 rounded-lg bg-muted object-cover max-sm:hidden"
+          />
+          <div className="sm:absolute sm:-right-3 sm:-bottom-3">
+            <Score value={clip.total} />
+          </div>
+        </div>
         <div className="min-w-0 flex-1 space-y-3">
           <div className="space-y-1">
             <h2

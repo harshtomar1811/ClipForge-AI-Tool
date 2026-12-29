@@ -9,7 +9,6 @@ from fastapi import APIRouter, Query
 from clipforge.api.deps import SessionDep, SettingsDep
 from clipforge.db.models import CandidateStatus
 from clipforge.engines.highlights.score import Weights
-from clipforge.engines.highlights.types import Wish
 from clipforge.jobs.dispatch import dispatch_all
 from clipforge.schemas.highlight import (
     AcceptRequest,
@@ -47,12 +46,7 @@ def find_highlights(
     project_id: uuid.UUID, request: HighlightRequest, session: SessionDep, settings: SettingsDep
 ) -> ProjectDetail:
     """Older results and accepted clips stay. Without Ollama, only measured signals count."""
-    wish = Wish(
-        min_ms=request.min_seconds * 1000,
-        max_ms=request.max_seconds * 1000,
-        wanted=request.wanted,
-        topic=request.topic,
-    )
+    wish = request.as_wish()
     dispatch_all([highlight_service.request_highlights(session, settings, project_id, wish)])
     return read_project_detail(settings, *project_service.get_project(session, project_id))
 

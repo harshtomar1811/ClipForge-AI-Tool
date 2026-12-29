@@ -26,6 +26,27 @@ if TYPE_CHECKING:
     from clipforge.db.models.job import Job
 
 
+class ClipDraft(Base):
+    """What you are changing right now. The page saves it by itself, again and again.
+
+    It becomes a version when you export the clip, or when you ask for one.
+    """
+
+    __tablename__ = "clip_drafts"
+
+    clip_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("clips.id", ondelete="CASCADE"), primary_key=True
+    )
+    choices: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    # Counts every save. A page that knows an older number has missed something.
+    revision: Mapped[int] = mapped_column(Integer, default=1)
+    # Which open page saved it last.
+    editor: Mapped[str] = mapped_column(String(64), default="")
+    updated_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utc_now)
+
+    clip: Mapped["Clip"] = relationship(back_populates="draft")
+
+
 class ClipVersion(Base):
     """One state of a clip. It never changes, so an old version can be made again exactly."""
 

@@ -1,6 +1,7 @@
 """Finds silences and fillers that can be left out without hurting the speech.
 
-Three rules protect the words:
+What you delete yourself is cut here as well, with the same care. Three rules protect the
+words:
 
 1. A cut never lies inside a word that stays.
 2. In a silence, some quiet time stays beside both words. It also sounds more natural.
@@ -29,6 +30,7 @@ _SHORTEST_CUT_MS = 120
 _SEARCH_MS = 80
 # A moment this much below the speech is quiet enough for a cut.
 _QUIET_DB = 9.0
+_SILENT_DB = -90.0
 # A pause that is louder than this below the speech holds something: laughter, music.
 _FULL_PAUSE_DB = 14.0
 
@@ -49,21 +51,25 @@ def find_cuts(
 ) -> list[Cut]:
     """Everything that could be left out, in order. `is_on` says what will be."""
     inside = [w for w in words if w.end_ms > clip.start_ms and w.start_ms < clip.end_ms]
-    if not inside:
-        return []
     kept = max(2 * SAFE_MS, choices.kept_gap_ms)
     behind = max(SAFE_MS, round(kept * _BEHIND))
     rules = _Rules(choices.longest_gap_ms, behind, max(SAFE_MS, kept - behind))
     speech = levels.typical([(w.start_ms, w.end_ms) for w in inside]) if levels else 0.0
 
+    own = list(_find_removed(clip, inside, choices.removed, levels, speech))
+    deleted = {id(word) for _, group in own for word in group}
+    inside = [w for w in inside if id(w) not in deleted]
+    if not inside:
+        return [cut for cut, _ in own]
     fillers = list(_find_fillers(inside, levels, speech))
     # A filler that goes makes one longer pause out of two.
     going = [f for f in fillers if choices.remove_fillers and not f[0].is_rough]
     gone = {id(word) for _, group in going for word in group}
     staying = [w for w in inside if id(w) not in gone]
 
-    beside = [cut for cut, _ in going]
-    cuts = list(_find_silences(clip, staying, marks, beside, rules, levels, speech))
+    beside = [cut for cut, _ in (*own, *going)]
+    cuts = [cut for cut, _ in own]
+    cuts += list(_find_silences(clip, staying, marks, beside, rules, levels, speech))
     cuts += [cut for cut, _ in fillers]
     cuts += _find_words(inside)
     cuts += [
@@ -82,6 +88,8 @@ def _decide(cut: Cut, choices: EditChoices) -> Cut:
             is_on = choices.shorten_silences
         case CutKind.SOUND:
             is_on = choices.remove_fillers and not cut.is_rough
+        case CutKind.OWN:
+            return cut
         case _:
             is_on = False
     if cut.key in choices.switched:
@@ -132,6 +140,69 @@ def _without(
         yield start, hole.start_ms - distance
         start = hole.end_ms + distance
     yield start, end
+
+
+def _middle(word: Span) -> float:
+    return (word.start_ms + word.end_ms) / 2
+
+
+def _find_removed(
+    clip: Span,
+    words: Sequence[TranscriptWord],
+    removed: Sequence[Span],
+    levels: SoundLevels | None,
+    speech: float,
+) -> Iterator[tuple[Cut, Sequence[TranscriptWord]]]:
+    """The pieces that you took out. A word goes if its middle lies in one of them."""
+    for span in _join(clip, words, removed):
+        group = [w for w in words if span.start_ms <= _middle(w) < span.end_ms]
+        before = [w.end_ms for w in words if _middle(w) < span.start_ms]
+        after = [w.start_ms for w in words if _middle(w) >= span.end_ms]
+        # A word that goes, goes completely.
+        start_ms = min([span.start_ms, *(w.start_ms for w in group)])
+        end_ms = max([span.end_ms, *(w.end_ms for w in group)])
+        is_rough = False
+        # The words beside it stay complete.
+        lowest = max(before, default=clip.start_ms)
+        highest = min(after, default=clip.end_ms)
+        if group:
+            if levels:
+                reach = min(_SEARCH_MS, (end_ms - start_ms) // 3)
+                first, left = levels.quietest(max(lowest, start_ms - _SEARCH_MS), start_ms + reach)
+                last, right = levels.quietest(end_ms - reach, min(highest, end_ms + _SEARCH_MS))
+                loud = [level for level, near in ((left, before), (right, after)) if near]
+                quiet = speech - _QUIET_DB
+                is_rough = max(loud, default=_SILENT_DB) > quiet
+                # Where nothing is quiet, the border of the word is the best guess.
+                start_ms = first if left <= quiet else start_ms
+                end_ms = last if right <= quiet else end_ms
+            # Without its first or last words, a clip begins or ends with the next ones.
+            start_ms = start_ms if before else clip.start_ms
+            end_ms = end_ms if after else clip.end_ms
+        start_ms, end_ms = max(lowest, start_ms), min(highest, end_ms)
+        if end_ms <= start_ms:
+            continue
+        text = " ".join(word.text for word in group)
+        cut = Cut(start_ms=start_ms, end_ms=end_ms, kind=CutKind.OWN, text=text, is_rough=is_rough)
+        yield cut, group
+
+
+def _join(clip: Span, words: Sequence[Span], removed: Sequence[Span]) -> list[Span]:
+    """Neighbours become one piece: you deleted two words, one after the other."""
+    pieces: list[Span] = []
+    for span in sorted(removed, key=lambda span: (span.start_ms, span.end_ms)):
+        start, end = max(clip.start_ms, span.start_ms), min(clip.end_ms, span.end_ms)
+        if end <= start:
+            continue
+        if pieces:
+            last = pieces[-1]
+            both = [any(p.start_ms <= _middle(w) < p.end_ms for w in words) for p in (last, span)]
+            between = any(last.end_ms <= _middle(w) < start for w in words)
+            if start <= last.end_ms or (all(both) and not between):
+                pieces[-1] = Span(start_ms=last.start_ms, end_ms=max(last.end_ms, end))
+                continue
+        pieces.append(Span(start_ms=start, end_ms=end))
+    return pieces
 
 
 def _groups(words: Sequence[TranscriptWord], kind: Filler) -> Iterator[tuple[int, int]]:

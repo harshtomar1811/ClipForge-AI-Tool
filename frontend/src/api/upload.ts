@@ -1,4 +1,5 @@
 import { ApiError, toApiError } from '@/api/client'
+import type { HighlightRequest } from '@/api/highlights'
 import type { ProjectDetail } from '@/api/projects'
 import type { TranscriptRequest } from '@/api/transcripts'
 
@@ -13,6 +14,7 @@ export function uploadVideo(
   options: {
     allowDuplicate: boolean
     speech: TranscriptRequest
+    clips: HighlightRequest | null
     signal: AbortSignal
     onProgress: (sentBytes: number) => void
   },
@@ -22,6 +24,7 @@ export function uploadVideo(
   if (options.speech.speaker_count) {
     query.set('speaker_count', String(options.speech.speaker_count))
   }
+  if (options.clips) query.set('find_clips', JSON.stringify(options.clips))
   if (options.allowDuplicate) query.set('allow_duplicate', 'true')
 
   return new Promise((resolve, reject) => {

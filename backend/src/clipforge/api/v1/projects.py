@@ -5,14 +5,17 @@ from http import HTTPStatus
 from typing import Annotated
 
 from fastapi import APIRouter, Query, Request, Response
+from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import ClientDisconnect
 
 from clipforge.api.deps import SessionDep, SettingsDep
 from clipforge.core.errors import AppError
 from clipforge.engines.errors import EngineError
+from clipforge.engines.highlights.types import Wish
 from clipforge.engines.media.youtube import find_video_id
 from clipforge.jobs.dispatch import dispatch_all
+from clipforge.schemas.highlight import HighlightRequest
 from clipforge.schemas.project import (
     LinkImport,
     ProjectDetail,
@@ -53,6 +56,8 @@ def read_summary(session: SessionDep, settings: SettingsDep) -> ProjectSummary:
         projects=summary.projects,
         processing=summary.processing,
         video_ms=summary.video_ms,
+        clips=summary.clips,
+        exports=summary.exports,
         used_bytes=summary.used_bytes,
         quota_bytes=settings.storage_quota_gb * 1024**3,
     )
@@ -80,8 +85,12 @@ async def upload_project(
     allow_duplicate: bool = False,
     language: LanguageChoice = "auto",
     speaker_count: Annotated[int | None, Query(ge=1, le=20)] = None,
+    find_clips: Annotated[
+        str, Query(max_length=1000, description="A wish for clips as JSON. Empty: none.")
+    ] = "",
 ) -> ProjectDetail:
     """The request body is the file itself, without a form around it."""
+    wish = _read_wish(find_clips)
     length = request.headers.get("content-length", "")
     uploads.check_before_upload(settings, file_name, int(length) if length.isdecimal() else None)
     try:
@@ -103,6 +112,7 @@ async def upload_project(
                 allow_duplicate=allow_duplicate,
                 language=language,
                 speaker_count=speaker_count,
+                find_clips=wish,
             )
         finally:
             upload.path.unlink(missing_ok=True)
@@ -110,6 +120,15 @@ async def upload_project(
         return read_project_detail(settings, *project_service.get_project(session, project.id))
 
     return await run_in_threadpool(create)
+
+
+def _read_wish(text: str) -> Wish | None:
+    if not text:
+        return None
+    try:
+        return HighlightRequest.model_validate_json(text).as_wish()
+    except ValidationError as error:
+        raise AppError("The wish for clips cannot be read.") from error
 
 
 @router.post(
@@ -134,6 +153,7 @@ def import_link(request: LinkImport, session: SessionDep, settings: SettingsDep)
         allow_duplicate=request.allow_duplicate,
         language=request.language,
         speaker_count=request.speaker_count,
+        find_clips=request.find_clips.as_wish() if request.find_clips else None,
     )
     dispatch_all(jobs)
     return read_project_detail(settings, *project_service.get_project(session, project.id))

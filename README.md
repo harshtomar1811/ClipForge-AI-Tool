@@ -3,13 +3,13 @@
 Turns long videos into short vertical clips, on your own computer. Free, no
 watermark, no subscription.
 
-**Status: Task 6 of 10.** You can add videos, by upload or by YouTube link, and
+**Status: Task 7 of 10.** You can add videos, by upload or by YouTube link, and
 play them. ClipForge writes down every word with its time and speaker, in English,
 Hindi or Hinglish. It suggests the best moments, with a score, a reason and
 headlines. For a clip you accept, it finds out who speaks and plans a vertical
-frame that follows this person. Then it cuts out pauses and fillers, adds captions and a
-headline, and makes a finished MP4 file without a watermark. The full editor comes with
-Task 7.
+frame that follows this person. In the editor you trim the clip, delete words from the
+text to cut them out of the video, and choose captions and a headline. ClipForge then
+makes a finished MP4 file without a watermark. Publishing comes with Task 8.
 
 ## Start
 
@@ -44,6 +44,7 @@ winget install --exact --id Ollama.Ollama
 | `.\clipforge evaluate-framing` | Measures the frames of your own clips. Writes `reports\clip-framing.md`. |
 | `.\clipforge check-render` | Tests finished videos: size, sound, captions, both encoders and speed. Writes `reports\render-check.md`. `--quick` leaves out 4K. |
 | `.\clipforge test` | Runs every check and test. |
+| `.\clipforge test-browser` | Tests the pages in Chromium and Firefox, with a video of its own. |
 | `.\clipforge types` | Updates the TypeScript types after an API change. |
 | `.\clipforge update-links` | Gets the newest yt-dlp when YouTube links stop working. |
 | `.\clipforge run TOOL` | Runs a backend tool, for example `.\clipforge run alembic history`. |
@@ -154,22 +155,34 @@ checksums are in `backend/src/clipforge/engines/vision/weights/README.md`.
   videos. *Speaker A* comes from the voice, in the transcript.
 - **Check video** draws everything ClipForge saw into the picture.
 
-## Finishing and exporting
+## The editor
 
-Choose **Export** beside a framed clip. The picture on the left is drawn by the same
-program and with the same settings as the finished clip, so what you see is what you get.
+Open the tab **Accepted** on the page **Generated clips** and choose **Edit** below a
+framed clip. Everything is saved by itself, and **Undo** goes back 300 steps.
 
-- **Captions:** three styles. The word that is being spoken stands out.
-- **Headline:** at the top, for the first seconds or the whole clip.
-- **Speech:** long pauses become short ones, and "um" goes where nobody will hear the
-  cut. Every piece has its own switch. Words such as "basically" are only suggested.
-- **More:** slow zooms at important words, and an even loudness of -14 LUFS.
-- **Size:** 1080 x 1920 or 2160 x 3840. The page says how much your video is enlarged.
-  Enlarging cannot bring back detail that the original does not have.
-- **Quality:** *Fast* uses the graphics card, *Best* the processor.
+- **Text:** click a word to jump there. Select words and press `Delete`, and they
+  disappear from the video. Double-click a word to correct it.
+- **Timeline:** drag the two borders to trim. They snap to the gaps between words. Hold
+  `Alt` to place them freely. Red pieces are cut out: click one, then **Put back**.
+- **Captions** and **Style:** three styles, and your own. The word that is being spoken
+  stands out. The headline stands at the top, for the first seconds or the whole clip.
+- **Cuts:** long pauses become short ones, and "um" goes where nobody will hear the cut.
+  Every piece has its own switch. Words such as "basically" are only suggested.
+- **Crop:** who is in the picture, for each part of the clip.
+- **Export:** 1080 x 1920 or 2160 x 3840. *Fast* uses the graphics card, *Best* the
+  processor. The page says how much your video is enlarged. Enlarging cannot bring back
+  detail that the original does not have.
 
-**Export all** makes one file for every framed clip. If one fails, the others go on. Each
-export belongs to a version of your choices, and versions never change.
+The preview is drawn by the browser from a smaller copy of your video. The button with
+the eye shows one **exact picture**, drawn by FFmpeg as in the finished clip. The even
+loudness of -14 LUFS can only be heard in the finished file.
+
+The keyboard button at the top lists all keys. On a window below 1024 pixels you can
+look, choose and export, but not trim.
+
+To export several clips, choose them on the page **Generated clips**. If one fails, the
+others go on. Each export belongs to a version of your choices, and versions never
+change. **Versions** in the tab **Export** brings an old one back.
 
 | Font | Used in | Licence |
 | --- | --- | --- |
@@ -208,7 +221,8 @@ writes a log in `C:\ClipForgeData\logs`, one JSON object per line.
 | The wrong person is in the vertical picture | Choose the right one below the video. **Cut here** divides a part first. |
 | `The graphics card cannot make videos now` in an export | The clip is fine, it was made on the processor. Update the NVIDIA driver to use the graphics card. |
 | `No such filter: 'ass'` or `'zscale'` | Your FFmpeg is a small build. Run `winget install --exact --id Gyan.FFmpeg`. |
-| A caption shows a wrong word | Correct it in the transcript, then export again. |
+| A caption shows a wrong word | Double-click the word in the editor and correct it, then export again. |
+| `This clip was changed in another tab` | The same clip is open twice. Choose which changes you want to keep. |
 | `EPERM` or `EBUSY` during setup | OneDrive is holding a file. Pause syncing and run setup again. |
 
 ## Licence

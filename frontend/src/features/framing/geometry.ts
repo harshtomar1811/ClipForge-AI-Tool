@@ -18,7 +18,7 @@ export function windowAt(window: CropWindow, time: number): { x: number; y: numb
 /** The times of pictures are fractions, and the parts begin at whole milliseconds. */
 const ROUNDING = 0.999
 
-export function partAt(parts: Part[], time: number): Part | undefined {
+export function partAt<P extends Pick<Part, 'end_ms'>>(parts: P[], time: number): P | undefined {
   return parts.find((part) => time + ROUNDING < part.end_ms) ?? parts.at(-1)
 }
 

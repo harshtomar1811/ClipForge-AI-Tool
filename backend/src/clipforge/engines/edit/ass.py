@@ -7,6 +7,7 @@ bold. So braces and backslashes in a transcript must never get through.
 
 import re
 from collections.abc import Sequence
+from dataclasses import dataclass
 
 from clipforge.engines.edit.captions import (
     SIDE_MARGIN,
@@ -16,16 +17,19 @@ from clipforge.engines.edit.captions import (
     make_captions,
 )
 from clipforge.engines.edit.fonts import Font, load_font
-from clipforge.engines.edit.styles import CaptionStyle, Highlight
+from clipforge.engines.edit.styles import CaptionStyle, FontName, Highlight
 from clipforge.engines.edit.text import drawable
 from clipforge.engines.edit.timemap import TimeMap
-from clipforge.engines.edit.types import EditPlan, Headline
+from clipforge.engines.edit.types import EditPlan
 
 # The file has its own coordinates. The drawer enlarges them for a 4K export.
 WIDTH, HEIGHT = 1080, 1920
 
-_HEADLINE_SIZE = 0.035
-_HEADLINE_TOP = 0.115
+HEADLINE_SIZE = 0.035
+HEADLINE_TOP = 0.115
+# The space between the letters and the edge of the plate.
+HEADLINE_SPACE = 0.42 * HEADLINE_SIZE
+HEADLINE_COLOUR, HEADLINE_PLATE = "#10131F", "#FFFFFF"
 _HEADLINE_ROWS = 3
 # Rather a little smaller than one more row, which would cover the forehead.
 _SMALLEST = 0.85
@@ -57,11 +61,9 @@ def write_ass(plan: EditPlan, time: TimeMap) -> str:
         styles += _caption_styles(plan.captions, font)
         for line in lines:
             events += _draw_line(line, plan.captions)
-    if plan.headline is not None:
-        font = load_font(plan.captions.font if plan.captions else CaptionStyle().font)
-        if text := drawable(plan.headline.text, font):
-            styles.append(_headline_style(font))
-            events.append(_draw_headline(text, plan.headline, font, time.length_ms))
+    if (headline := place_headline(plan, time)) is not None:
+        styles.append(_headline_style(load_font(headline.font)))
+        events.append(_draw_headline(headline))
     if not events:
         return ""
     header = _HEADER.format(width=WIDTH, height=HEIGHT)
@@ -201,25 +203,46 @@ def _box(line: CaptionLine, style: CaptionStyle, current: ShownWord) -> str:
 
 def _headline_style(font: Font) -> str:
     side = round(SIDE_MARGIN * WIDTH)
-    colours = ",".join(
-        [_colour("#10131F"), _colour("#10131F"), _colour("#FFFFFF"), _colour("#FFFFFF")]
-    )
-    rest = f"0,0,0,0,100,100,0,0,4,0,{0.42 * _HEADLINE_SIZE * HEIGHT:.1f}"
-    top = round(_HEADLINE_TOP * HEIGHT)
-    return _style("Headline", font, _HEADLINE_SIZE, f"{colours},{rest},8,{side},{side},{top},1")
+    text, plate = _colour(HEADLINE_COLOUR), _colour(HEADLINE_PLATE)
+    colours = ",".join([text, text, plate, plate])
+    rest = f"0,0,0,0,100,100,0,0,4,0,{HEADLINE_SPACE * HEIGHT:.1f}"
+    top = round(HEADLINE_TOP * HEIGHT)
+    return _style("Headline", font, HEADLINE_SIZE, f"{colours},{rest},8,{side},{side},{top},1")
 
 
-def _draw_headline(text: str, headline: Headline, font: Font, length_ms: float) -> str:
+@dataclass(frozen=True, slots=True)
+class PlacedHeadline:
+    """A headline in rows that fit. `scale` is below 1 if the text had to become smaller."""
+
+    rows: tuple[str, ...]
+    scale: float
+    end_ms: float
+    font: FontName
+
+
+def place_headline(plan: EditPlan, time: TimeMap) -> PlacedHeadline | None:
+    if plan.headline is None:
+        return None
+    name = plan.captions.font if plan.captions else CaptionStyle().font
+    font = load_font(name)
+    text = drawable(plan.headline.text, font)
+    if not text:
+        return None
     rows, scale = arrange_headline(text.split(), font)
-    end = min(length_ms, headline.seconds * 1000) if headline.seconds else length_ms
-    size = f"\\fscx{scale * 100:.0f}\\fscy{scale * 100:.0f}" if scale < 1 else ""
-    start = f"{{\\fad(0,200){size}}}"
-    return _event(2, 0, end, "Headline", start + "\\N".join(escape(row) for row in rows))
+    end = min(time.length_ms, plan.headline.seconds * 1000 or time.length_ms)
+    return PlacedHeadline(tuple(rows), scale, end, name)
+
+
+def _draw_headline(headline: PlacedHeadline) -> str:
+    size = round(headline.scale * 100)
+    smaller = f"\\fscx{size}\\fscy{size}" if headline.scale < 1 else ""
+    text = "\\N".join(escape(row) for row in headline.rows)
+    return _event(2, 0, headline.end_ms, "Headline", f"{{\\fad(0,200){smaller}}}{text}")
 
 
 def arrange_headline(words: Sequence[str], font: Font) -> tuple[list[str], float]:
     """As few rows as possible, with nearly the same width. Smaller text if it must be."""
-    room = USABLE_WIDTH * WIDTH / HEIGHT / _HEADLINE_SIZE
+    room = USABLE_WIDTH * WIDTH / HEIGHT / HEADLINE_SIZE
     widest = max(font.width(word) for word in words)
     total = font.width(" ".join(words))
     for count in range(1, _HEADLINE_ROWS + 1):

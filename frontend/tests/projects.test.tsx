@@ -12,6 +12,8 @@ const summary = {
   projects: 1,
   processing: 0,
   video_ms: 95_000,
+  clips: 12,
+  exports: 7,
   used_bytes: 50 * 1024 ** 3,
   quota_bytes: 100 * 1024 ** 3,
 }
@@ -21,23 +23,53 @@ const failure = (status: number, code: string, message: string, details = {}) =>
   body: { error: { code, message, details, request_id: 'abc' } },
 })
 
+const recentClip = {
+  id: 'clip',
+  project_id: 'project',
+  project_title: 'Interview',
+  title: 'The oven',
+  length_ms: 46_000,
+  is_framed: true,
+  is_edited: true,
+  changed_at: '2026-12-28T12:00:00Z',
+  picture: '/picture',
+  render: { id: 'render', status: 'completed' },
+}
+
 describe('dashboard', () => {
   it('shows real totals and the newest projects', async () => {
     fakeApi({
       'GET /projects/summary': () => ({ body: summary }),
       'GET /projects': () => list(project),
+      'GET /clips': () => ({ body: [recentClip] }),
     })
     renderApp('/')
-    const storage = await screen.findByRole('region', { name: 'Used of 100 GB' })
+    const storage = await screen.findByRole('region', { name: 'Used storage' })
     expect(within(storage).getByText('50 GB')).toBeVisible()
     expect(within(storage).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '50')
+    expect(within(storage).getByText('of 100 GB')).toBeVisible()
+    expect(
+      within(screen.getByRole('region', { name: 'Finished files' })).getByText('7'),
+    ).toBeVisible()
     expect(await screen.findByRole('link', { name: 'Interview' })).toHaveAttribute('href', address)
+    // The way on depends on how far a project is.
+    expect(screen.getByRole('link', { name: 'Open: Interview' })).toHaveAttribute('href', address)
+    const clips = within(screen.getByRole('region', { name: 'Go on editing' }))
+    expect(await clips.findByRole('link', { name: 'Edit The oven' })).toHaveAttribute(
+      'href',
+      '/clips/project/clip/edit',
+    )
+    expect(clips.getByRole('link', { name: 'Download The oven' })).toHaveAttribute(
+      'href',
+      '/api/v1/renders/render/file?download=true',
+    )
   })
 
   it('invites you to add a video when there is none', async () => {
     fakeApi({
       'GET /projects/summary': () => ({ body: { ...summary, projects: 0 } }),
       'GET /projects': () => list(),
+      'GET /clips': () => ({ body: [] }),
     })
     renderApp('/')
     expect(await screen.findByRole('link', { name: 'Add your first video' })).toBeVisible()
@@ -158,7 +190,8 @@ describe('pasting a link', () => {
     await user.type(screen.getByLabelText('Link of the video'), 'https://youtu.be/x')
     const button = screen.getByRole('button', { name: 'Add this video' })
     expect(button).toBeDisabled()
-    await user.click(screen.getByRole('checkbox'))
+    await user.click(screen.getByRole('checkbox', { name: /This is my own video/ }))
+    await user.click(screen.getByRole('radio', { name: '30 to 90 s' }))
     await user.click(button)
     expect(await screen.findByRole('alert')).toHaveTextContent('This link is a playlist.')
     expect(sent).toEqual([
@@ -170,6 +203,7 @@ describe('pasting a link', () => {
         allow_duplicate: false,
         language: 'auto',
         speaker_count: null,
+        find_clips: { min_seconds: 30, max_seconds: 90, wanted: 10, topic: '' },
       },
     ])
   })
@@ -263,7 +297,10 @@ describe('processing queue', () => {
       id: '3',
       label: 'Choose a picture',
       status: 'failed',
+      error_code: 'disk_full',
       error_message: 'The disk is full.',
+      started_at: '2026-12-23T12:00:00Z',
+      finished_at: '2026-12-23T12:01:23Z',
     })
     let jobs = [waiting, running]
     const calls = fakeApi({
@@ -277,6 +314,9 @@ describe('processing queue', () => {
     jobs = [failed]
     await userEvent.click(screen.getByRole('radio', { name: 'Stopped' }))
     expect(await screen.findByText('The disk is full.')).toBeVisible()
+    expect(screen.getByText(/^Stopped after 1:23, CPU worker/)).toBeVisible()
+    await userEvent.click(screen.getByText('Details for a closer look'))
+    expect(screen.getByText('disk_full')).toBeVisible()
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
     await waitFor(() => expect(calls).toContain('POST /jobs/3/retry'))
   })

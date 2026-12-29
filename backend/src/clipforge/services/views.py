@@ -113,6 +113,7 @@ def read_project(settings: Settings, project: Project, status: ProjectStatus) ->
         language=project.language,
         speaker_count=project.speaker_count,
         has_transcript=bool(project.transcripts),
+        clips=len(project.clips),
     )
 
 

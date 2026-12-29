@@ -8,6 +8,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from clipforge.db.models import JobStatus, SourceType
+from clipforge.schemas.highlight import HighlightRequest
 from clipforge.schemas.job import JobRead
 from clipforge.schemas.media import AssetRead
 from clipforge.schemas.transcript import LanguageChoice, SpeakerCount, SpeechOptions
@@ -43,13 +44,14 @@ class ProjectRead(BaseModel):
     duration_ms: int | None
     width: int | None
     height: int | None
-    size_bytes: int = Field(description="All files of the project.")
+    size_bytes: int = Field(description="The video and its working files, without exports.")
     thumbnail_id: uuid.UUID | None
     preview_id: uuid.UUID | None
     error_message: str | None
     language: str | None = Field(description="The chosen language, or auto. Empty: none yet.")
     speaker_count: int | None
     has_transcript: bool
+    clips: int = Field(description="Clips you accepted.")
 
 
 class ProjectDetail(ProjectRead):
@@ -67,7 +69,9 @@ class ProjectSummary(BaseModel):
     projects: int
     processing: int
     video_ms: int
-    used_bytes: int
+    clips: int = Field(description="Clips you accepted.")
+    exports: int = Field(description="Finished files.")
+    used_bytes: int = Field(description="All files of all projects, also the exports.")
     quota_bytes: int
 
 
@@ -91,6 +95,9 @@ class LinkImport(BaseModel):
     allow_duplicate: bool = False
     language: LanguageChoice = "auto"
     speaker_count: SpeakerCount = None
+    find_clips: HighlightRequest | None = Field(
+        default=None, description="Look for clips as soon as the transcript is ready."
+    )
 
 
 class SourceOptions(BaseModel):

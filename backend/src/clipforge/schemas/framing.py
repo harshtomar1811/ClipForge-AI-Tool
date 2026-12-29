@@ -7,7 +7,7 @@ from typing import Self
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from clipforge.engines.speech.types import RunReport
-from clipforge.engines.vision.types import Layout, Reason, Shot, Window
+from clipforge.engines.vision.types import Layout, Part, Reason, Shot, Window
 
 
 class PersonRead(BaseModel):
@@ -46,6 +46,27 @@ class PartRead(BaseModel):
     is_manual: bool
     is_checked: bool
     visible: list[int] = Field(description="Who can be seen in this part.")
+
+
+class PartSnapshot(Part):
+    """A part as it was a moment ago. The editor sends it to undo a change."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    is_manual: bool = False
+    is_checked: bool = False
+
+    @model_validator(mode="after")
+    def _has_its_windows(self) -> Self:
+        wanted = {Layout.SINGLE: 1, Layout.CENTRE: 1, Layout.SPLIT: 2, Layout.FIT: 0}
+        if len(self.windows) != wanted[self.layout]:
+            raise ValueError("The windows do not fit the layout")
+        for window in self.windows:
+            if not (0 < window.width <= 1 and 0 < window.height <= 1):
+                raise ValueError("A window must lie inside of the picture")
+            if any(not (0 <= p.x <= 1 and 0 <= p.y <= 1) for p in window.points):
+                raise ValueError("A window must lie inside of the picture")
+        return self
 
 
 class CropRead(BaseModel):

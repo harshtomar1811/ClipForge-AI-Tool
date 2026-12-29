@@ -2,6 +2,7 @@
 
 import uuid
 from collections.abc import Iterable, Sequence
+from itertools import pairwise
 from typing import Any
 
 from sqlalchemy import select
@@ -24,6 +25,7 @@ from clipforge.db.models import (
     Transcript,
 )
 from clipforge.db.types import utc_now
+from clipforge.engines.edit.types import EditChoices
 from clipforge.engines.vision.types import (
     PICTURE_MS,
     FramingFile,
@@ -34,6 +36,7 @@ from clipforge.engines.vision.types import (
     Window,
 )
 from clipforge.jobs.stages.framing import FilmFacts, ShotsFile
+from clipforge.schemas.framing import PartSnapshot
 from clipforge.schemas.media import AssetResult
 from clipforge.services import jobs as job_service
 from clipforge.services.transcripts import get_transcript
@@ -156,6 +159,7 @@ def request_framing(session: Session, settings: Settings, clip: Clip) -> Job:
         or not (storage.exists(preview.path) and storage.exists(audio.path))
     ):
         raise ConflictError("The preview of this video is missing. Prepare the video again first.")
+    _widen(clip)
     transcript, voices = voices_in(session, clip)
     params = {
         "start_ms": clip.start_ms,
@@ -172,6 +176,17 @@ def request_framing(session: Session, settings: Settings, clip: Clip) -> Job:
     job = _start(session, settings, clip, STAGE, JobQueue.GPU, params)
     session.commit()
     return job
+
+
+def _widen(clip: Clip) -> None:
+    """You made the clip longer in the editor. Then the new pieces need a frame as well."""
+    if clip.draft is None:
+        return
+    choices = EditChoices.model_validate(clip.draft.choices)
+    if choices.start_ms is not None:
+        clip.start_ms = min(clip.start_ms, choices.start_ms)
+    if choices.end_ms is not None:
+        clip.end_ms = max(clip.end_ms, choices.end_ms)
 
 
 def request_all(session: Session, settings: Settings, project_id: uuid.UUID) -> list[Job]:
@@ -425,6 +440,27 @@ def reset_shot(session: Session, settings: Settings, part: CropPart) -> None:
     session.flush()
     session.add_all(_new_part(clip.id, piece) for piece in _between(made.parts, start, end))
     _commit_parts(session, clip)
+
+
+def restore_parts(session: Session, clip: Clip, parts: Sequence[PartSnapshot]) -> None:
+    """Go back to the layouts of a moment ago. The caller commits."""
+    get_framing(session, clip.id)
+    ordered = sorted(parts, key=lambda part: part.start_ms)
+    if (
+        not ordered
+        or ordered[0].start_ms > clip.start_ms
+        or ordered[-1].end_ms < clip.end_ms
+        or any(a.end_ms != b.start_ms for a, b in pairwise(ordered))
+        or any(part.end_ms <= part.start_ms for part in ordered)
+    ):
+        raise ConflictError("This clip was framed again. Load the page to see the new frame.")
+    for old in clip.crop_parts:
+        session.delete(old)
+    session.flush()
+    for part in ordered:
+        row = _new_part(clip.id, part)
+        row.is_manual, row.is_checked = part.is_manual, part.is_checked
+        session.add(row)
 
 
 def _commit_parts(session: Session, clip: Clip) -> None:

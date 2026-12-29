@@ -5,7 +5,11 @@ import { jobsKey } from '@/api/jobs'
 import { projectsKey } from '@/api/projects'
 
 export type ClipEdit = Schemas['ClipEdit']
-export type Choices = Required<Schemas['EditChoices']>
+/** What you decide about a clip. The API always answers with a beginning and an end. */
+export type Choices = Required<Omit<Schemas['EditChoices'], 'start_ms' | 'end_ms'>> & {
+  start_ms: number
+  end_ms: number
+}
 export type Plan = Schemas['PlanRead']
 export type Cut = Schemas['CutRead']
 export type Render = Schemas['RenderRead']
@@ -16,7 +20,8 @@ export type BatchAnswer = Schemas['BatchAnswer']
 /** The name of the background work, in the list of jobs. */
 export const RENDER_STAGE = 'render'
 
-const editsKey = ['edits'] as const
+export const editsKey = ['edits'] as const
+export const captionTemplatesKey = ['caption-templates'] as const
 const rendersKey = ['renders'] as const
 
 export function isRunning(render: Render) {
@@ -29,6 +34,8 @@ export function useClipEdit(clipId: string) {
     queryKey: [...editsKey, clipId],
     queryFn: ({ signal }) => request<ClipEdit>(`/clips/${clipId}`, { signal }),
     refetchInterval: (state) => (state.state.data?.renders.some(isRunning) ? 1_000 : false),
+    // An old copy would have an old number, and saving would look like a conflict.
+    refetchOnMount: 'always',
   })
 }
 
@@ -45,8 +52,9 @@ export function usePlan(clipId: string, choices: Choices, isEnabled: boolean) {
 }
 
 /** One picture of the finished clip, drawn by FFmpeg with the real settings. */
-export function usePicture(clipId: string, choices: Choices, timeMs: number) {
+export function usePicture(clipId: string, choices: Choices, timeMs: number, isEnabled = true) {
   return useQuery({
+    enabled: isEnabled,
     queryKey: ['picture', clipId, choices, timeMs],
     queryFn: async ({ signal }) => {
       const response = await fetch(`/api/v1/clips/${clipId}/preview-frame`, {
@@ -80,7 +88,7 @@ function asAddress(data: Blob) {
 
 export function useCaptionTemplates() {
   return useQuery({
-    queryKey: ['caption-templates'],
+    queryKey: captionTemplatesKey,
     queryFn: ({ signal }) => request<CaptionTemplate[]>('/caption-templates', { signal }),
   })
 }

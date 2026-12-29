@@ -1,10 +1,10 @@
-import { createBrowserRouter, type RouteObject } from 'react-router'
+import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
 
 import { AppLayout } from '@/app/AppLayout'
 import { NotFoundPage } from '@/app/NotFoundPage'
 import { ClipsPage } from '@/features/clips/ClipsPage'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
-import { ExportPage } from '@/features/export/ExportPage'
+import { EditorPage } from '@/features/editor/EditorPage'
 import { FramingPage } from '@/features/framing/FramingPage'
 import { NewProjectPage } from '@/features/new-project/NewProjectPage'
 import { ProjectPage } from '@/features/projects/ProjectPage'
@@ -24,7 +24,12 @@ export const routes: RouteObject[] = [
       { path: '/projects/:projectId/transcript', element: <TranscriptPage /> },
       { path: '/clips/:projectId?', element: <ClipsPage /> },
       { path: '/clips/:projectId/:clipId', element: <FramingPage /> },
-      { path: '/clips/:projectId/:clipId/export', element: <ExportPage /> },
+      { path: '/clips/:projectId/:clipId/edit', element: <EditorPage /> },
+      // The address of the export page from before the editor existed.
+      {
+        path: '/clips/:projectId/:clipId/export',
+        element: <Navigate to="../edit?tab=export" relative="path" replace />,
+      },
       { path: '/queue', element: <QueuePage /> },
       { path: '/system', element: <SystemPage /> },
       { path: '*', element: <NotFoundPage /> },

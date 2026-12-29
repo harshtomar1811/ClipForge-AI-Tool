@@ -11,7 +11,8 @@ import { JobStatusBadge } from '@/components/StatusBadge'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
-import { formatDate } from '@/lib/format'
+import { formatDate, formatDuration } from '@/lib/format'
+import { useNow } from '@/lib/useNow'
 
 type View = 'active' | 'stopped' | 'completed'
 
@@ -76,15 +77,26 @@ export function QueuePage() {
   )
 }
 
-function describe(job: Job) {
-  const parts = [`${job.queue.toUpperCase()} worker`, formatDate(job.finished_at ?? job.created_at)]
-  if (job.attempt > 1) parts.push(`attempt ${job.attempt}`)
-  return parts.join(' · ')
+// Which line it stands in. AI models wait for the graphics card even if they then have to
+// run on the processor.
+const WORKERS: Record<Job['queue'], string> = { gpu: 'GPU worker', cpu: 'CPU worker' }
+
+/** How long it waits, works, or has worked. */
+function useTimeSpent(job: Job) {
+  const now = useNow(isActive(job))
+  const since = (start: string, end: number) => formatDuration(end - new Date(start).getTime())
+  if (job.status === 'pending' || !job.started_at) {
+    return isActive(job) ? `Waiting for ${since(job.created_at, now)}` : 'Never started'
+  }
+  if (isActive(job)) return `Working for ${since(job.started_at, now)}`
+  const end = new Date(job.finished_at ?? job.started_at).getTime()
+  return `${job.status === 'completed' ? 'Took' : 'Stopped after'} ${since(job.started_at, end)}`
 }
 
 function JobRow({ job }: { job: Job }) {
   const cancel = useCancelJob()
   const retry = useRetryJob()
+  const time = useTimeSpent(job)
   const percent = Math.round(job.progress * 100)
   const isStopping = job.cancel_requested || cancel.isPending
   const error = cancel.error ?? retry.error
@@ -100,7 +112,11 @@ function JobRow({ job }: { job: Job }) {
               {job.project_title}
             </Link>
           </p>
-          <p className="text-xs text-muted-foreground">{describe(job)}</p>
+          <p className="text-xs text-muted-foreground tabular-nums">
+            {time}, {WORKERS[job.queue]}
+            {job.finished_at && `, ${formatDate(job.finished_at)}`}
+            {job.attempt > 1 && `, attempt ${job.attempt} of ${job.max_attempts}`}
+          </p>
         </div>
         <JobStatusBadge status={job.status} />
         {isActive(job) && (
@@ -137,7 +153,29 @@ function JobRow({ job }: { job: Job }) {
         </div>
       )}
       {job.error_message && job.status !== 'completed' && (
-        <p className="text-sm text-muted-foreground">{job.error_message}</p>
+        <div className="space-y-2 text-sm text-muted-foreground">
+          <p>{job.error_message}</p>
+          <details className="text-xs">
+            <summary className="w-fit cursor-pointer rounded-sm hover:text-foreground">
+              Details for a closer look
+            </summary>
+            <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+              <dt>Kind of problem</dt>
+              <dd className="font-mono">{job.error_code ?? 'unknown'}</dd>
+              <dt>Attempts</dt>
+              <dd>
+                {job.attempt} of {job.max_attempts}
+              </dd>
+              <dt>Number of the job</dt>
+              <dd className="font-mono break-all">{job.id}</dd>
+              <dt>Where to look</dt>
+              <dd>
+                Search for this number in the files of the folder{' '}
+                <code className="font-mono">logs</code> in your ClipForge data folder.
+              </dd>
+            </dl>
+          </details>
+        </div>
       )}
       {error && <ErrorNotice error={error} />}
     </li>

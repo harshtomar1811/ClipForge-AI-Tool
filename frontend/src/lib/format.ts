@@ -8,6 +8,13 @@ export function formatDuration(milliseconds: number) {
   return `${hours}:${String(minutes).padStart(2, '0')}:${seconds}`
 }
 
+/** With tenths, for cutting: 83456 becomes "1:23.5". */
+export function formatMoment(milliseconds: number) {
+  const tenths = Math.round(Math.max(0, milliseconds) / 100)
+  const seconds = String(Math.floor(tenths / 10) % 60).padStart(2, '0')
+  return `${Math.floor(tenths / 600)}:${seconds}.${tenths % 10}`
+}
+
 /** For totals, where seconds do not matter: "12 h 5 min". */
 export function formatHours(milliseconds: number) {
   const minutes = Math.round(milliseconds / 60_000)
@@ -32,4 +39,22 @@ export function formatBytes(bytes: number) {
 
 export function formatDate(iso: string) {
   return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+}
+
+const STEPS: [Intl.RelativeTimeFormatUnit, number][] = [
+  ['day', 86_400],
+  ['hour', 3_600],
+  ['minute', 60],
+]
+
+/** "2 hours ago". Older than a week, the date says more. */
+export function formatAgo(iso: string, now = Date.now()) {
+  const seconds = (now - new Date(iso).getTime()) / 1000
+  if (seconds >= 7 * 86_400) {
+    return new Date(iso).toLocaleDateString(undefined, { dateStyle: 'medium' })
+  }
+  const step = STEPS.find(([, length]) => seconds >= length)
+  if (!step) return 'just now'
+  // English, because the whole page is.
+  return new Intl.RelativeTimeFormat('en').format(-Math.floor(seconds / step[1]), step[0])
 }

@@ -20,6 +20,7 @@ from clipforge.schemas.highlight import (
     ScoreRead,
 )
 from clipforge.services import highlights
+from clipforge.services.clip_pictures import picture_address
 from clipforge.services.framing_views import needs_check
 from clipforge.services.transcripts import list_versions
 
@@ -110,13 +111,19 @@ def read_highlights(session: Session, run: HighlightRun) -> HighlightsRead:
 
 
 def read_clip(clip: Clip) -> ClipRead:
+    edited = {"start_ms": clip.start_ms, "end_ms": clip.end_ms}
+    if clip.draft is not None:
+        edited |= {k: clip.draft.choices[k] for k in edited if clip.draft.choices[k] is not None}
     return ClipRead(
         id=clip.id,
         candidate_id=clip.candidate_id,
         title=clip.title,
-        start_ms=clip.start_ms,
-        end_ms=clip.end_ms,
+        start_ms=edited["start_ms"],
+        end_ms=edited["end_ms"],
         created_at=clip.created_at,
+        changed_at=clip.draft.updated_at if clip.draft else clip.created_at,
+        is_edited=clip.draft is not None or bool(clip.versions),
+        picture=picture_address(clip),
         is_framed=clip.framing is not None,
         parts_to_check=sum(needs_check(part) for part in clip.crop_parts),
     )

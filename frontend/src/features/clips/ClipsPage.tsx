@@ -28,6 +28,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { VideoPlayer } from '@/components/VideoPlayer'
 import { AcceptedClips } from '@/features/clips/AcceptedClips'
 import { CandidateCard } from '@/features/clips/CandidateCard'
+import { applyFilters, LENGTHS, readFilters, SCORES, SORTINGS } from '@/features/clips/filters'
 import { FindClipsDialog, ModelProblem } from '@/features/clips/FindClipsDialog'
 import { useClipPlayer } from '@/features/clips/useClipPlayer'
 import { WeightsDialog } from '@/features/clips/WeightsDialog'
@@ -205,7 +206,20 @@ function Suggestions({
 
   const suggested = candidates.filter((clip) => clip.status === 'suggested' && clip.rank !== null)
   const rejected = candidates.filter((clip) => clip.status === 'rejected')
-  const shown = view === 'rejected' ? rejected : suggested
+  const filters = readFilters(query)
+  const all = view === 'rejected' ? rejected : suggested
+  const shown = applyFilters(all, filters)
+  /** Everything about the view is in the address, so a reload keeps it. */
+  const setAddress = (name: string, value: string, usual: string) =>
+    setQuery(
+      (old) => {
+        const next = new URLSearchParams(old)
+        if (value === usual) next.delete(name)
+        else next.set(name, value)
+        return next
+      },
+      { replace: true },
+    )
 
   return (
     <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
@@ -231,18 +245,40 @@ function Suggestions({
           The score says how well a clip answers eight questions. It does not predict views.
         </p>
         <Warnings run={run} project={project} />
-        <SegmentedControl
-          label="Which clips to show"
-          options={[
-            { value: 'suggested', label: `Suggested ${suggested.length}` },
-            { value: 'accepted', label: `Accepted ${clips.data?.length ?? 0}` },
-            { value: 'rejected', label: `Rejected ${rejected.length}` },
-          ]}
-          value={view}
-          onChange={(next) =>
-            setQuery(next === 'suggested' ? {} : { view: next }, { replace: true })
-          }
-        />
+        <div className="flex flex-wrap items-center gap-3">
+          <SegmentedControl
+            label="Which clips to show"
+            options={[
+              { value: 'suggested', label: `Suggested ${suggested.length}` },
+              { value: 'accepted', label: `Accepted ${clips.data?.length ?? 0}` },
+              { value: 'rejected', label: `Rejected ${rejected.length}` },
+            ]}
+            value={view}
+            onChange={(next) => setAddress('view', next, 'suggested')}
+          />
+          {view !== 'accepted' && (
+            <>
+              <Choice
+                label="Order"
+                options={SORTINGS}
+                value={filters.sorting}
+                onChange={(value) => setAddress('sort', value, 'best')}
+              />
+              <Choice
+                label="Length"
+                options={LENGTHS}
+                value={filters.length}
+                onChange={(value) => setAddress('length', value, 'all')}
+              />
+              <Choice
+                label="Score"
+                options={SCORES}
+                value={String(filters.score)}
+                onChange={(value) => setAddress('score', value, 'all')}
+              />
+            </>
+          )}
+        </div>
         {error && <ErrorNotice error={error} />}
         {view === 'accepted' ? (
           <AcceptedClips
@@ -258,6 +294,7 @@ function Suggestions({
             {shown.map((clip) => (
               <li key={clip.id}>
                 <CandidateCard
+                  projectId={project.id}
                   clip={clip}
                   criteria={criteria}
                   isPlaying={playing === clip.id}
@@ -270,15 +307,44 @@ function Suggestions({
             ))}
             {shown.length === 0 && (
               <li className="py-10 text-center text-sm text-muted-foreground">
-                {view === 'rejected'
-                  ? 'You rejected no clip.'
-                  : 'You decided about every suggestion. Search again for other lengths or topics.'}
+                {all.length > 0
+                  ? 'No clip fits these filters.'
+                  : view === 'rejected'
+                    ? 'You rejected no clip.'
+                    : 'You decided about every suggestion. Search again for other lengths or topics.'}
               </li>
             )}
           </ul>
         )}
       </section>
     </div>
+  )
+}
+
+function Choice({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string
+  options: Record<string, string>
+  value: string
+  onChange: (value: string) => void
+}) {
+  return (
+    <Select
+      aria-label={label}
+      className="h-9 w-auto"
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+    >
+      {Object.entries(options).map(([id, name]) => (
+        <option key={id} value={id}>
+          {name}
+        </option>
+      ))}
+    </Select>
   )
 }
 

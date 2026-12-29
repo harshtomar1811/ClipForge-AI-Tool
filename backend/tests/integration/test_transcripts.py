@@ -101,6 +101,33 @@ def test_an_upload_becomes_a_transcript(
 
 
 @pytest.mark.usefixtures("speech_models")
+def test_clips_are_searched_as_soon_as_the_transcript_is_ready(
+    client: TestClient, sample: Sample, work: Callable[[], int]
+) -> None:
+    wish = {"min_seconds": 5, "max_seconds": 30, "wanted": 3}
+    refused = client.post(
+        "/api/v1/projects/upload",
+        params={"file_name": "talk.mp4", "find_clips": '{"min_seconds": 1}'},
+        content=b"x",
+    )
+    assert (refused.status_code, "wish for clips" in refused.text) == (400, True)
+
+    project = _upload(client, sample, language="en", find_clips=json.dumps(wish))
+    address = f"/api/v1/projects/{project['id']}"
+    assert work() == 7
+    project = client.get(address).json()
+    assert (project["status"], project["error_message"]) == ("ready", None)
+    run = client.get(f"{address}/candidates").json()["run"]
+    assert (run["min_ms"], run["max_ms"], run["wanted"]) == (5_000, 30_000, 3)
+
+    # Only once: another transcript does not start a search by surprise.
+    client.post(f"{address}/transcribe", json={"language": "hinglish"})
+    work()
+    jobs = client.get(address).json()["jobs"]
+    assert [job["stage"] for job in jobs].count("highlights") == 1
+
+
+@pytest.mark.usefixtures("speech_models")
 def test_another_language_makes_a_new_version_and_keeps_the_old_one(
     client: TestClient, sample: Sample, work: Callable[[], int], sent: list[uuid.UUID]
 ) -> None:

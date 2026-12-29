@@ -2,12 +2,11 @@ import { UploadCloudIcon, XIcon } from 'lucide-react'
 import { useId, useState, type DragEvent } from 'react'
 
 import { useSourceOptions, type SourceOptions } from '@/api/projects'
-import type { TranscriptRequest } from '@/api/transcripts'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { ImportError } from '@/features/new-project/ImportError'
-import { useUpload } from '@/features/new-project/uploadContext'
+import { useUpload, type UploadOptions } from '@/features/new-project/uploadContext'
 import { formatBytes } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -27,7 +26,7 @@ export function findFileProblem(file: File, options: SourceOptions): string | nu
   return null
 }
 
-export function FileUpload({ speech }: { speech: TranscriptRequest }) {
+export function FileUpload({ wishes }: { wishes: Pick<UploadOptions, 'speech' | 'clips'> }) {
   const { upload, start } = useUpload()
   const options = useSourceOptions()
   const inputId = useId()
@@ -42,7 +41,7 @@ export function FileUpload({ speech }: { speech: TranscriptRequest }) {
     const found =
       files.length > 1 ? 'Add one video at a time.' : findFileProblem(file, options.data)
     setProblem(found)
-    if (!found) start(file, { speech })
+    if (!found) start(file, wishes)
   }
 
   const drag = {
@@ -65,7 +64,7 @@ export function FileUpload({ speech }: { speech: TranscriptRequest }) {
       {!problem && upload.status === 'failed' && (
         <ImportError
           error={upload.error}
-          onAddAgain={() => start(upload.file, { speech, allowDuplicate: true })}
+          onAddAgain={() => start(upload.file, { ...wishes, allowDuplicate: true })}
         />
       )}
       <label

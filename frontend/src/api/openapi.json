@@ -319,6 +319,96 @@
         "title": "CandidateStatus",
         "type": "string"
       },
+      "CaptionLineRead": {
+        "description": "Words that are visible together, in one or two rows.",
+        "properties": {
+          "end_ms": {
+            "title": "End Ms",
+            "type": "number"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The lower edge, as a part of the height. Empty: in the middle.",
+            "title": "Position"
+          },
+          "rows": {
+            "items": {
+              "items": {
+                "$ref": "#/components/schemas/ShownWordRead"
+              },
+              "type": "array"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "scale": {
+            "description": "Below 1, the text had to become smaller to fit.",
+            "title": "Scale",
+            "type": "number"
+          },
+          "start_ms": {
+            "title": "Start Ms",
+            "type": "number"
+          }
+        },
+        "required": [
+          "rows",
+          "start_ms",
+          "end_ms",
+          "scale",
+          "position"
+        ],
+        "title": "CaptionLineRead",
+        "type": "object"
+      },
+      "CaptionOptions": {
+        "description": "What captions can look like. Sizes and places are parts of the height.",
+        "properties": {
+          "colours": {
+            "items": {
+              "$ref": "#/components/schemas/ColourRead"
+            },
+            "title": "Colours",
+            "type": "array"
+          },
+          "fonts": {
+            "items": {
+              "$ref": "#/components/schemas/FontRead"
+            },
+            "title": "Fonts",
+            "type": "array"
+          },
+          "most_words": {
+            "$ref": "#/components/schemas/LimitRead"
+          },
+          "outline": {
+            "$ref": "#/components/schemas/LimitRead"
+          },
+          "position": {
+            "$ref": "#/components/schemas/LimitRead"
+          },
+          "size": {
+            "$ref": "#/components/schemas/LimitRead"
+          }
+        },
+        "required": [
+          "fonts",
+          "colours",
+          "size",
+          "position",
+          "outline",
+          "most_words"
+        ],
+        "title": "CaptionOptions",
+        "type": "object"
+      },
       "CaptionStyle": {
         "additionalProperties": false,
         "description": "Sizes are parts of the height of the picture, so that they fit every export.",
@@ -465,6 +555,41 @@
             "title": "Frame Rate",
             "type": "number"
           },
+          "framed_end_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Framed End Ms"
+          },
+          "framed_start_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where the vertical frame begins.",
+            "title": "Framed Start Ms"
+          },
+          "headlines": {
+            "description": "Suggestions from the search for clips.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Headlines",
+            "type": "array"
+          },
+          "height": {
+            "title": "Height",
+            "type": "integer"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -485,6 +610,18 @@
             ],
             "description": "Empty until the clip has a vertical frame."
           },
+          "preview_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview Id"
+          },
           "project_id": {
             "format": "uuid",
             "title": "Project Id",
@@ -497,6 +634,23 @@
             "title": "Renders",
             "type": "array"
           },
+          "revision": {
+            "description": "Send it back when you save. 0: never saved.",
+            "title": "Revision",
+            "type": "integer"
+          },
+          "saved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saved At"
+          },
           "sizes": {
             "items": {
               "$ref": "#/components/schemas/SizeOption"
@@ -505,6 +659,7 @@
             "type": "array"
           },
           "start_ms": {
+            "description": "As you accepted it. Your choices can differ.",
             "title": "Start Ms",
             "type": "integer"
           },
@@ -518,6 +673,15 @@
             },
             "title": "Versions",
             "type": "array"
+          },
+          "video_ms": {
+            "description": "The length of the whole video.",
+            "title": "Video Ms",
+            "type": "integer"
+          },
+          "width": {
+            "title": "Width",
+            "type": "integer"
           }
         },
         "required": [
@@ -527,7 +691,16 @@
           "start_ms",
           "end_ms",
           "is_framed",
+          "framed_start_ms",
+          "framed_end_ms",
+          "video_ms",
+          "width",
+          "height",
+          "preview_id",
+          "headlines",
           "choices",
+          "revision",
+          "saved_at",
           "plan",
           "versions",
           "sizes",
@@ -551,6 +724,11 @@
             ],
             "title": "Candidate Id"
           },
+          "changed_at": {
+            "format": "date-time",
+            "title": "Changed At",
+            "type": "string"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -565,6 +743,11 @@
             "title": "Id",
             "type": "string"
           },
+          "is_edited": {
+            "description": "You changed something in the editor.",
+            "title": "Is Edited",
+            "type": "boolean"
+          },
           "is_framed": {
             "description": "The vertical frame is planned.",
             "title": "Is Framed",
@@ -575,7 +758,13 @@
             "title": "Parts To Check",
             "type": "integer"
           },
+          "picture": {
+            "description": "The address of a small vertical picture.",
+            "title": "Picture",
+            "type": "string"
+          },
           "start_ms": {
+            "description": "With your changes from the editor.",
             "title": "Start Ms",
             "type": "integer"
           },
@@ -591,10 +780,31 @@
           "start_ms",
           "end_ms",
           "created_at",
+          "changed_at",
+          "is_edited",
+          "picture",
           "is_framed",
           "parts_to_check"
         ],
         "title": "ClipRead",
+        "type": "object"
+      },
+      "ColourRead": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ],
+        "title": "ColourRead",
         "type": "object"
       },
       "Criterion": {
@@ -748,7 +958,8 @@
           "silence",
           "sound",
           "word",
-          "unclear"
+          "unclear",
+          "own"
         ],
         "title": "CutKind",
         "type": "string"
@@ -814,6 +1025,70 @@
         "title": "CutRequest",
         "type": "object"
       },
+      "DraftSave": {
+        "additionalProperties": false,
+        "description": "What the editor saves by itself.",
+        "properties": {
+          "choices": {
+            "$ref": "#/components/schemas/EditChoices"
+          },
+          "editor": {
+            "description": "A name for this open page.",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Editor",
+            "type": "string"
+          },
+          "parts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PartSnapshot"
+                },
+                "maxItems": 500,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Older layouts, to undo a change of the frame.",
+            "title": "Parts"
+          },
+          "revision": {
+            "description": "The last one that this page knows.",
+            "minimum": 0.0,
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "choices",
+          "revision",
+          "editor"
+        ],
+        "title": "DraftSave",
+        "type": "object"
+      },
+      "DraftSaved": {
+        "properties": {
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "saved_at": {
+            "format": "date-time",
+            "title": "Saved At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "revision",
+          "saved_at"
+        ],
+        "title": "DraftSaved",
+        "type": "object"
+      },
       "EditChoices": {
         "additionalProperties": false,
         "description": "What you decide on the page. Together with the transcript and the vertical frame,\nit gives the plan.",
@@ -829,6 +1104,18 @@
             ],
             "default": "bold",
             "title": "Captions"
+          },
+          "end_ms": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Ms"
           },
           "even_loudness": {
             "default": true,
@@ -862,15 +1149,45 @@
             "title": "Longest Gap Ms",
             "type": "integer"
           },
+          "look": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CaptionStyle"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "remove_fillers": {
             "default": true,
             "title": "Remove Fillers",
             "type": "boolean"
           },
+          "removed": {
+            "items": {
+              "$ref": "#/components/schemas/Span"
+            },
+            "maxItems": 500,
+            "title": "Removed",
+            "type": "array"
+          },
           "shorten_silences": {
             "default": true,
             "title": "Shorten Silences",
             "type": "boolean"
+          },
+          "start_ms": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Ms"
           },
           "switched": {
             "items": {
@@ -1042,6 +1359,39 @@
         "title": "FontName",
         "type": "string"
       },
+      "FontRead": {
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "ascent": {
+            "description": "For a letter size of 1.",
+            "title": "Ascent",
+            "type": "number"
+          },
+          "descent": {
+            "title": "Descent",
+            "type": "number"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/FontName"
+          }
+        },
+        "required": [
+          "name",
+          "label",
+          "address",
+          "ascent",
+          "descent"
+        ],
+        "title": "FontRead",
+        "type": "object"
+      },
       "Headline": {
         "properties": {
           "source": {
@@ -1062,6 +1412,57 @@
           "source"
         ],
         "title": "Headline",
+        "type": "object"
+      },
+      "HeadlineRead": {
+        "description": "The headline as it is drawn. Sizes are parts of the height.",
+        "properties": {
+          "colour": {
+            "title": "Colour",
+            "type": "string"
+          },
+          "end_ms": {
+            "title": "End Ms",
+            "type": "number"
+          },
+          "font": {
+            "$ref": "#/components/schemas/FontName"
+          },
+          "plate_colour": {
+            "title": "Plate Colour",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "size": {
+            "title": "Size",
+            "type": "number"
+          },
+          "space": {
+            "title": "Space",
+            "type": "number"
+          },
+          "top": {
+            "title": "Top",
+            "type": "number"
+          }
+        },
+        "required": [
+          "rows",
+          "font",
+          "size",
+          "top",
+          "space",
+          "colour",
+          "plate_colour",
+          "end_ms"
+        ],
+        "title": "HeadlineRead",
         "type": "object"
       },
       "HealthRead": {
@@ -1431,6 +1832,24 @@
         "title": "Layout",
         "type": "string"
       },
+      "LimitRead": {
+        "properties": {
+          "largest": {
+            "title": "Largest",
+            "type": "number"
+          },
+          "smallest": {
+            "title": "Smallest",
+            "type": "number"
+          }
+        },
+        "required": [
+          "smallest",
+          "largest"
+        ],
+        "title": "LimitRead",
+        "type": "object"
+      },
       "LinkImport": {
         "additionalProperties": false,
         "description": "A pasted link.",
@@ -1439,6 +1858,17 @@
             "default": false,
             "title": "Allow Duplicate",
             "type": "boolean"
+          },
+          "find_clips": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HighlightRequest"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Look for clips as soon as the transcript is ready."
           },
           "language": {
             "default": "auto",
@@ -1531,6 +1961,52 @@
         ],
         "title": "MarkKind",
         "type": "string"
+      },
+      "Part": {
+        "description": "A piece of a clip with one layout. It never crosses a camera cut.",
+        "properties": {
+          "confidence": {
+            "default": 1.0,
+            "title": "Confidence",
+            "type": "number"
+          },
+          "end_ms": {
+            "title": "End Ms",
+            "type": "integer"
+          },
+          "layout": {
+            "$ref": "#/components/schemas/Layout"
+          },
+          "people": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "People",
+            "type": "array"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/Reason"
+          },
+          "start_ms": {
+            "title": "Start Ms",
+            "type": "integer"
+          },
+          "windows": {
+            "items": {
+              "$ref": "#/components/schemas/Window"
+            },
+            "title": "Windows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "start_ms",
+          "end_ms",
+          "layout",
+          "reason"
+        ],
+        "title": "Part",
+        "type": "object"
       },
       "PartChange": {
         "additionalProperties": false,
@@ -1674,6 +2150,63 @@
         "title": "PartRead",
         "type": "object"
       },
+      "PartSnapshot": {
+        "additionalProperties": false,
+        "description": "A part as it was a moment ago. The editor sends it to undo a change.",
+        "properties": {
+          "confidence": {
+            "default": 1.0,
+            "title": "Confidence",
+            "type": "number"
+          },
+          "end_ms": {
+            "title": "End Ms",
+            "type": "integer"
+          },
+          "is_checked": {
+            "default": false,
+            "title": "Is Checked",
+            "type": "boolean"
+          },
+          "is_manual": {
+            "default": false,
+            "title": "Is Manual",
+            "type": "boolean"
+          },
+          "layout": {
+            "$ref": "#/components/schemas/Layout"
+          },
+          "people": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "People",
+            "type": "array"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/Reason"
+          },
+          "start_ms": {
+            "title": "Start Ms",
+            "type": "integer"
+          },
+          "windows": {
+            "items": {
+              "$ref": "#/components/schemas/Window"
+            },
+            "title": "Windows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "start_ms",
+          "end_ms",
+          "layout",
+          "reason"
+        ],
+        "title": "PartSnapshot",
+        "type": "object"
+      },
       "PersonRead": {
         "description": "Somebody in this clip. The number has no meaning outside of it.",
         "properties": {
@@ -1720,12 +2253,41 @@
         "title": "PictureRequest",
         "type": "object"
       },
-      "PlanRead": {
-        "description": "What your choices mean for this clip.",
+      "PieceRead": {
+        "description": "A piece of the video that stays.",
         "properties": {
-          "caption_lines": {
-            "title": "Caption Lines",
-            "type": "integer"
+          "at_ms": {
+            "description": "When it begins in the finished clip.",
+            "title": "At Ms",
+            "type": "number"
+          },
+          "end_ms": {
+            "title": "End Ms",
+            "type": "number"
+          },
+          "start_ms": {
+            "description": "In the original video.",
+            "title": "Start Ms",
+            "type": "number"
+          }
+        },
+        "required": [
+          "start_ms",
+          "end_ms",
+          "at_ms"
+        ],
+        "title": "PieceRead",
+        "type": "object"
+      },
+      "PlanRead": {
+        "description": "What your choices mean for this clip: everything that the preview draws.",
+        "properties": {
+          "captions": {
+            "items": {
+              "$ref": "#/components/schemas/CaptionLineRead"
+            },
+            "title": "Captions",
+            "type": "array"
           },
           "cuts": {
             "items": {
@@ -1733,6 +2295,20 @@
             },
             "title": "Cuts",
             "type": "array"
+          },
+          "end_ms": {
+            "title": "End Ms",
+            "type": "integer"
+          },
+          "headline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HeadlineRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "length_ms": {
             "description": "How long the finished clip will be.",
@@ -1743,17 +2319,54 @@
             "title": "Original Ms",
             "type": "integer"
           },
-          "zooms": {
-            "title": "Zooms",
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/Part"
+            },
+            "title": "Parts",
+            "type": "array"
+          },
+          "pieces": {
+            "items": {
+              "$ref": "#/components/schemas/PieceRead"
+            },
+            "title": "Pieces",
+            "type": "array"
+          },
+          "start_ms": {
+            "title": "Start Ms",
             "type": "integer"
+          },
+          "style": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CaptionStyle"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "zooms": {
+            "items": {
+              "$ref": "#/components/schemas/Zoom"
+            },
+            "title": "Zooms",
+            "type": "array"
           }
         },
         "required": [
+          "start_ms",
+          "end_ms",
           "length_ms",
           "original_ms",
           "cuts",
-          "caption_lines",
-          "zooms"
+          "pieces",
+          "parts",
+          "zooms",
+          "style",
+          "captions",
+          "headline"
         ],
         "title": "PlanRead",
         "type": "object"
@@ -1790,6 +2403,11 @@
             },
             "title": "Assets",
             "type": "array"
+          },
+          "clips": {
+            "description": "Clips you accepted.",
+            "title": "Clips",
+            "type": "integer"
           },
           "created_at": {
             "format": "date-time",
@@ -1875,7 +2493,7 @@
             "type": "number"
           },
           "size_bytes": {
-            "description": "All files of the project.",
+            "description": "The video and its working files, without exports.",
             "title": "Size Bytes",
             "type": "integer"
           },
@@ -1953,6 +2571,7 @@
           "language",
           "speaker_count",
           "has_transcript",
+          "clips",
           "steps",
           "assets",
           "jobs"
@@ -1983,6 +2602,11 @@
       },
       "ProjectRead": {
         "properties": {
+          "clips": {
+            "description": "Clips you accepted.",
+            "title": "Clips",
+            "type": "integer"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -2060,7 +2684,7 @@
             "type": "number"
           },
           "size_bytes": {
-            "description": "All files of the project.",
+            "description": "The video and its working files, without exports.",
             "title": "Size Bytes",
             "type": "integer"
           },
@@ -2130,7 +2754,8 @@
           "error_message",
           "language",
           "speaker_count",
-          "has_transcript"
+          "has_transcript",
+          "clips"
         ],
         "title": "ProjectRead",
         "type": "object"
@@ -2147,6 +2772,16 @@
       },
       "ProjectSummary": {
         "properties": {
+          "clips": {
+            "description": "Clips you accepted.",
+            "title": "Clips",
+            "type": "integer"
+          },
+          "exports": {
+            "description": "Finished files.",
+            "title": "Exports",
+            "type": "integer"
+          },
           "processing": {
             "title": "Processing",
             "type": "integer"
@@ -2160,6 +2795,7 @@
             "type": "integer"
           },
           "used_bytes": {
+            "description": "All files of all projects, also the exports.",
             "title": "Used Bytes",
             "type": "integer"
           },
@@ -2172,6 +2808,8 @@
           "projects",
           "processing",
           "video_ms",
+          "clips",
+          "exports",
           "used_bytes",
           "quota_bytes"
         ],
@@ -2236,6 +2874,75 @@
         ],
         "title": "Reason",
         "type": "string"
+      },
+      "RecentClip": {
+        "description": "A clip on the dashboard.",
+        "properties": {
+          "changed_at": {
+            "format": "date-time",
+            "title": "Changed At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_edited": {
+            "title": "Is Edited",
+            "type": "boolean"
+          },
+          "is_framed": {
+            "title": "Is Framed",
+            "type": "boolean"
+          },
+          "length_ms": {
+            "title": "Length Ms",
+            "type": "integer"
+          },
+          "picture": {
+            "title": "Picture",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "project_title": {
+            "title": "Project Title",
+            "type": "string"
+          },
+          "render": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RenderRead"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The newest finished file."
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "project_id",
+          "project_title",
+          "title",
+          "length_ms",
+          "is_framed",
+          "is_edited",
+          "changed_at",
+          "picture",
+          "render"
+        ],
+        "title": "RecentClip",
+        "type": "object"
       },
       "RenderRead": {
         "description": "One export.",
@@ -2841,6 +3548,35 @@
         "title": "Shot",
         "type": "object"
       },
+      "ShownWordRead": {
+        "properties": {
+          "end_ms": {
+            "title": "End Ms",
+            "type": "number"
+          },
+          "is_strong": {
+            "title": "Is Strong",
+            "type": "boolean"
+          },
+          "start_ms": {
+            "description": "In the finished clip.",
+            "title": "Start Ms",
+            "type": "number"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "start_ms",
+          "end_ms",
+          "is_strong"
+        ],
+        "title": "ShownWordRead",
+        "type": "object"
+      },
       "SizeOption": {
         "description": "What a size means for this video.",
         "properties": {
@@ -2914,6 +3650,25 @@
         ],
         "title": "SourceType",
         "type": "string"
+      },
+      "Span": {
+        "description": "A piece of time.",
+        "properties": {
+          "end_ms": {
+            "title": "End Ms",
+            "type": "integer"
+          },
+          "start_ms": {
+            "title": "Start Ms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start_ms",
+          "end_ms"
+        ],
+        "title": "Span",
+        "type": "object"
       },
       "SpeakerRead": {
         "properties": {
@@ -3228,6 +3983,135 @@
         "title": "TemplateRead",
         "type": "object"
       },
+      "TimelineRead": {
+        "description": "The surroundings of a clip, also a little before and after it.",
+        "properties": {
+          "camera_cuts": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Camera Cuts",
+            "type": "array"
+          },
+          "end_ms": {
+            "title": "End Ms",
+            "type": "integer"
+          },
+          "peaks": {
+            "description": "The highest point of the wave, from 0 to 100.",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Peaks",
+            "type": "array"
+          },
+          "sentences": {
+            "items": {
+              "$ref": "#/components/schemas/TimelineSentence"
+            },
+            "title": "Sentences",
+            "type": "array"
+          },
+          "start_ms": {
+            "title": "Start Ms",
+            "type": "integer"
+          },
+          "step_ms": {
+            "description": "The time between two peaks.",
+            "title": "Step Ms",
+            "type": "integer"
+          },
+          "video_ms": {
+            "title": "Video Ms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start_ms",
+          "end_ms",
+          "video_ms",
+          "sentences",
+          "step_ms",
+          "peaks",
+          "camera_cuts"
+        ],
+        "title": "TimelineRead",
+        "type": "object"
+      },
+      "TimelineSentence": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "speaker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The name of the voice, if it is known.",
+            "title": "Speaker"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "words": {
+            "items": {
+              "$ref": "#/components/schemas/TimelineWord"
+            },
+            "title": "Words",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "speaker",
+          "text",
+          "words"
+        ],
+        "title": "TimelineSentence",
+        "type": "object"
+      },
+      "TimelineWord": {
+        "properties": {
+          "end_ms": {
+            "title": "End Ms",
+            "type": "integer"
+          },
+          "filler": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Filler"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "start_ms": {
+            "title": "Start Ms",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "start_ms",
+          "end_ms",
+          "filler"
+        ],
+        "title": "TimelineWord",
+        "type": "object"
+      },
       "TranscriptRead": {
         "properties": {
           "accuracy": {
@@ -3339,12 +4223,20 @@
         "title": "TranscriptRequest",
         "type": "object"
       },
-      "VersionRead": {
+      "VersionDetail": {
         "properties": {
+          "choices": {
+            "$ref": "#/components/schemas/EditChoices"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
             "type": "string"
+          },
+          "is_exported": {
+            "description": "A finished file was made from it.",
+            "title": "Is Exported",
+            "type": "boolean"
           },
           "number": {
             "title": "Number",
@@ -3353,7 +4245,34 @@
         },
         "required": [
           "number",
-          "created_at"
+          "created_at",
+          "is_exported",
+          "choices"
+        ],
+        "title": "VersionDetail",
+        "type": "object"
+      },
+      "VersionRead": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "is_exported": {
+            "description": "A finished file was made from it.",
+            "title": "Is Exported",
+            "type": "boolean"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "number",
+          "created_at",
+          "is_exported"
         ],
         "title": "VersionRead",
         "type": "object"
@@ -3495,6 +4414,37 @@
           "filler"
         ],
         "title": "WordRead",
+        "type": "object"
+      },
+      "Zoom": {
+        "description": "The picture comes slowly closer until `end_ms`, and stays until `until_ms`.",
+        "properties": {
+          "end_ms": {
+            "title": "End Ms",
+            "type": "integer"
+          },
+          "factor": {
+            "exclusiveMinimum": 1.0,
+            "maximum": 1.3,
+            "title": "Factor",
+            "type": "number"
+          },
+          "start_ms": {
+            "title": "Start Ms",
+            "type": "integer"
+          },
+          "until_ms": {
+            "title": "Until Ms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start_ms",
+          "end_ms",
+          "until_ms",
+          "factor"
+        ],
+        "title": "Zoom",
         "type": "object"
       }
     }
@@ -3671,6 +4621,47 @@
         "summary": "Undo accepting or rejecting",
         "tags": [
           "highlights"
+        ]
+      }
+    },
+    "/api/v1/caption-options": {
+      "get": {
+        "operationId": "get_caption_options",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaptionOptions"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Fonts, colours and limits for captions",
+        "tags": [
+          "editor"
         ]
       }
     },
@@ -3871,6 +4862,65 @@
         "summary": "Change a caption style",
         "tags": [
           "exports"
+        ]
+      }
+    },
+    "/api/v1/clips": {
+      "get": {
+        "operationId": "list_recent",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 6,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RecentClip"
+                  },
+                  "title": "Response List Recent",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "List the clips you worked on last",
+        "tags": [
+          "editor"
         ]
       }
     },
@@ -4153,6 +5203,119 @@
         ]
       }
     },
+    "/api/v1/clips/{clip_id}/draft": {
+      "put": {
+        "description": "Answers 409 if another page has saved in the meantime. Nothing is overwritten then.",
+        "operationId": "save_draft",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "clip_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Clip Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftSave"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftSaved"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Save what you are changing",
+        "tags": [
+          "editor"
+        ]
+      }
+    },
+    "/api/v1/clips/{clip_id}/picture": {
+      "get": {
+        "operationId": "get_clip_picture",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "clip_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Clip Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {}
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "A small vertical picture of a clip",
+        "tags": [
+          "editor"
+        ]
+      }
+    },
     "/api/v1/clips/{clip_id}/plan": {
       "post": {
         "description": "Which pieces would be cut out, and how long the clip would be.",
@@ -4395,6 +5558,73 @@
         ]
       }
     },
+    "/api/v1/clips/{clip_id}/timeline": {
+      "get": {
+        "operationId": "get_timeline",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "clip_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Clip Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "How much is shown before and after the clip.",
+            "in": "query",
+            "name": "around_seconds",
+            "required": false,
+            "schema": {
+              "default": 15,
+              "description": "How much is shown before and after the clip.",
+              "maximum": 180,
+              "minimum": 0,
+              "title": "Around Seconds",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimelineRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Read words, waves and camera cuts",
+        "tags": [
+          "editor"
+        ]
+      }
+    },
     "/api/v1/clips/{clip_id}/versions": {
       "post": {
         "description": "Makes a new version. Old ones never change. The same choices again change nothing.",
@@ -4456,6 +5686,68 @@
         "summary": "Save your choices",
         "tags": [
           "exports"
+        ]
+      }
+    },
+    "/api/v1/clips/{clip_id}/versions/{number}": {
+      "get": {
+        "operationId": "get_version",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "clip_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Clip Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "title": "Number",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Read the choices of an old version",
+        "tags": [
+          "editor"
         ]
       }
     },
@@ -4637,6 +5929,51 @@
         "summary": "Go back to the automatic choice",
         "tags": [
           "framing"
+        ]
+      }
+    },
+    "/api/v1/fonts/{name}": {
+      "get": {
+        "operationId": "get_font",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "A font, exactly as exports use it",
+        "tags": [
+          "editor"
         ]
       }
     },
@@ -5473,6 +6810,19 @@
               ],
               "title": "Speaker Count"
             }
+          },
+          {
+            "description": "A wish for clips as JSON. Empty: none.",
+            "in": "query",
+            "name": "find_clips",
+            "required": false,
+            "schema": {
+              "default": "",
+              "description": "A wish for clips as JSON. Empty: none.",
+              "maxLength": 1000,
+              "title": "Find Clips",
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -5925,6 +7275,65 @@
         "summary": "Find the best moments",
         "tags": [
           "highlights"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/picture": {
+      "get": {
+        "operationId": "get_project_picture",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "time_ms",
+            "required": true,
+            "schema": {
+              "minimum": 0,
+              "title": "Time Ms",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {}
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "A small picture of one moment",
+        "tags": [
+          "editor"
         ]
       }
     },

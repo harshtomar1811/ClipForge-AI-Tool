@@ -1,12 +1,13 @@
 import { MenuIcon } from 'lucide-react'
 import { useState } from 'react'
-import { Outlet } from 'react-router'
+import { Outlet, useMatch } from 'react-router'
 
 import { Sidebar } from '@/app/Sidebar'
 import { Logo } from '@/components/Logo'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet'
 import { UploadProvider } from '@/features/new-project/UploadProvider'
+import { cn } from '@/lib/utils'
 
 /**
  * The frame around every page.
@@ -16,6 +17,8 @@ import { UploadProvider } from '@/features/new-project/UploadProvider'
  */
 export function AppLayout() {
   const [menuOpen, setMenuOpen] = useState(false)
+  // The editor needs every pixel: only icons in the sidebar, and no margins.
+  const isEditor = useMatch('/clips/:projectId/:clipId/edit') !== null
 
   return (
     <UploadProvider>
@@ -42,15 +45,22 @@ export function AppLayout() {
           </Sheet>
         </header>
 
-        <aside className="sticky top-0 hidden h-dvh w-16 shrink-0 border-r bg-sidebar md:block lg:hidden">
+        <aside
+          className={cn(
+            'sticky top-0 hidden h-dvh w-16 shrink-0 border-r bg-sidebar md:block',
+            !isEditor && 'lg:hidden',
+          )}
+        >
           <Sidebar compact />
         </aside>
-        <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 border-r bg-sidebar lg:block">
-          <Sidebar />
-        </aside>
+        {!isEditor && (
+          <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 border-r bg-sidebar lg:block">
+            <Sidebar />
+          </aside>
+        )}
 
-        <main id="content" className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
-          <div className="mx-auto max-w-6xl">
+        <main id="content" className={cn('min-w-0 flex-1', !isEditor && 'p-4 sm:p-6 lg:p-8')}>
+          <div className={isEditor ? undefined : 'mx-auto max-w-6xl'}>
             <Outlet />
           </div>
         </main>

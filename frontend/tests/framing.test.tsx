@@ -1,12 +1,11 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import type { Crop, CropWindow, Part } from '@/api/framing'
-import type { Clip } from '@/api/highlights'
 import { drawOverlay, drawVertical } from '@/features/framing/drawing'
 import { facesAt, partAt, windowAt } from '@/features/framing/geometry'
-import { fakeApi, makeJob, makeProject, renderApp } from './helpers'
+import { fakeApi, makeClip, makeJob, makeProject, renderApp } from './helpers'
 
 const project = makeProject({ has_transcript: true })
 const clipId = '33333333-3333-4333-8333-333333333333'
@@ -87,16 +86,7 @@ function makeCrop(changes: Partial<Crop> = {}): Crop {
   }
 }
 
-const clip: Clip = {
-  id: clipId,
-  candidate_id: 'candidate',
-  title: 'The day the oven burned',
-  start_ms: 10_000,
-  end_ms: 30_000,
-  created_at: '2026-12-28T12:00:00Z',
-  is_framed: false,
-  parts_to_check: 0,
-}
+const clip = makeClip({ id: clipId })
 
 function answers(crop: () => { status?: number; body: unknown }) {
   return {
@@ -113,17 +103,6 @@ const notFramed = {
 }
 
 describe('the vertical frame', () => {
-  beforeEach(() => {
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        observe() {}
-        unobserve() {}
-        disconnect() {}
-      },
-    )
-  })
-
   it('leads to the part that needs a look, and accepts it', async () => {
     const user = userEvent.setup()
     const sent: unknown[] = []
@@ -269,10 +248,16 @@ describe('the vertical frame', () => {
     })
     renderApp(`/clips/${project.id}?view=accepted`)
     expect(await screen.findByText('2 to check')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Vertical frame of Third' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Edit Third' })).toHaveAttribute(
+      'href',
+      `/clips/${project.id}/c/edit`,
+    )
+    await user.click(screen.getByRole('button', { name: 'More for Third' }))
+    expect(await screen.findByRole('menuitem', { name: 'Vertical frame' })).toHaveAttribute(
       'href',
       `/clips/${project.id}/c`,
     )
+    await user.keyboard('{Escape}')
     await user.click(screen.getByRole('button', { name: 'Frame all 2 clips' }))
     await waitFor(() => expect(calls).toContain(`POST /projects/${project.id}/reframe`))
   })
@@ -368,7 +353,9 @@ describe('the vertical picture', () => {
     expect(drawImage.mock.calls.map((call) => call[6])).toEqual([0, 240])
     drawImage.mockClear()
     drawVertical(painter, size, video, makePart('a', 0, 1, { layout: 'fit', windows: [] }), 0)
-    const [, x, y, w, h] = drawImage.mock.calls[1]!
+    // Two layers for the background, then the whole picture on top.
+    expect(drawImage).toHaveBeenCalledTimes(3)
+    const [, x, y, w, h] = drawImage.mock.calls[2]!
     expect([x, w]).toEqual([0, 270])
     expect(y + h / 2).toBeCloseTo(240)
   })

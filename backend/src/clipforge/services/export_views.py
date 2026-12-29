@@ -3,7 +3,22 @@
 from sqlalchemy.orm import Session
 
 from clipforge.core.config import Settings
-from clipforge.db.models import CaptionTemplate, Clip, JobStatus, Render
+from clipforge.db.models import (
+    AssetKind,
+    CaptionTemplate,
+    Clip,
+    ClipVersion,
+    JobStatus,
+    Render,
+)
+from clipforge.engines.edit.ass import (
+    HEADLINE_COLOUR,
+    HEADLINE_PLATE,
+    HEADLINE_SIZE,
+    HEADLINE_SPACE,
+    HEADLINE_TOP,
+    place_headline,
+)
 from clipforge.engines.edit.captions import make_captions
 from clipforge.engines.edit.styles import BUILT_IN, CaptionStyle
 from clipforge.engines.edit.timemap import TimeMap
@@ -11,12 +26,17 @@ from clipforge.engines.edit.types import EditChoices, EditPlan
 from clipforge.engines.render.types import FULL_HD, ULTRA_HD, Quality
 from clipforge.jobs.stages.render import RenderReport
 from clipforge.schemas.export import (
+    CaptionLineRead,
     ClipEdit,
     CutRead,
+    HeadlineRead,
+    PieceRead,
     PlanRead,
     RenderRead,
+    ShownWordRead,
     SizeOption,
     TemplateRead,
+    VersionDetail,
     VersionRead,
 )
 from clipforge.services import editing
@@ -24,8 +44,11 @@ from clipforge.services.renders import enlargement
 
 
 def read_plan(plan: EditPlan, source: editing.Source) -> PlanRead:
+    """The preview only draws what stands here. It never decides anything itself."""
     time = TimeMap(plan, (cut for cut in plan.cuts if cut.is_on), source.rate)
     return PlanRead(
+        start_ms=plan.start_ms,
+        end_ms=plan.end_ms,
         length_ms=round(time.length_ms),
         original_ms=plan.length_ms,
         cuts=[
@@ -40,8 +63,55 @@ def read_plan(plan: EditPlan, source: editing.Source) -> PlanRead:
             )
             for cut in plan.cuts
         ],
-        caption_lines=len(make_captions(plan, time)),
-        zooms=len(plan.zooms),
+        pieces=[
+            PieceRead(
+                start_ms=time.time_of(piece.first),
+                end_ms=time.time_of(piece.end),
+                at_ms=time.time_of(piece.place),
+            )
+            for piece in time.pieces
+        ],
+        parts=plan.parts,
+        zooms=plan.zooms,
+        style=plan.captions,
+        captions=[
+            CaptionLineRead(
+                rows=[
+                    [
+                        ShownWordRead(
+                            text=word.text,
+                            start_ms=word.start_ms,
+                            end_ms=word.end_ms,
+                            is_strong=word.is_strong,
+                        )
+                        for word in row
+                    ]
+                    for row in line.rows
+                ],
+                start_ms=line.start_ms,
+                end_ms=line.end_ms,
+                scale=line.scale,
+                position=line.position,
+            )
+            for line in make_captions(plan, time)
+        ],
+        headline=_read_headline(plan, time),
+    )
+
+
+def _read_headline(plan: EditPlan, time: TimeMap) -> HeadlineRead | None:
+    placed = place_headline(plan, time)
+    if placed is None:
+        return None
+    return HeadlineRead(
+        rows=list(placed.rows),
+        font=placed.font,
+        size=HEADLINE_SIZE * placed.scale,
+        top=HEADLINE_TOP,
+        space=HEADLINE_SPACE,
+        colour=HEADLINE_COLOUR,
+        plate_colour=HEADLINE_PLATE,
+        end_ms=placed.end_ms,
     )
 
 
@@ -54,6 +124,8 @@ def try_choices(session: Session, settings: Settings, clip: Clip, choices: EditC
 def read_clip_edit(session: Session, settings: Settings, clip: Clip) -> ClipEdit:
     source = editing.find_source(settings, clip)
     choices = editing.current_choices(session, clip)
+    preview = next((a for a in clip.project.assets if a.kind == AssetKind.PREVIEW), None)
+    said = [headline["text"] for headline in clip.candidate.headlines] if clip.candidate else []
     return ClipEdit(
         id=clip.id,
         project_id=clip.project_id,
@@ -61,12 +133,18 @@ def read_clip_edit(session: Session, settings: Settings, clip: Clip) -> ClipEdit
         start_ms=clip.start_ms,
         end_ms=clip.end_ms,
         is_framed=clip.framing is not None,
+        framed_start_ms=clip.crop_parts[0].start_ms if clip.crop_parts else None,
+        framed_end_ms=clip.crop_parts[-1].end_ms if clip.crop_parts else None,
+        video_ms=source.asset.duration_ms or clip.end_ms,
+        width=source.width,
+        height=source.height,
+        preview_id=preview.id if preview else None,
+        headlines=list(dict.fromkeys([clip.title, *said])),
         choices=choices,
+        revision=clip.draft.revision if clip.draft else 0,
+        saved_at=clip.draft.updated_at if clip.draft else None,
         plan=try_choices(session, settings, clip, choices) if clip.framing else None,
-        versions=[
-            VersionRead(number=version.number, created_at=version.created_at)
-            for version in reversed(clip.versions)
-        ],
+        versions=[read_version(clip, version) for version in reversed(clip.versions)],
         sizes=[
             SizeOption(
                 height=1920 if size == FULL_HD else 3840,
@@ -77,6 +155,21 @@ def read_clip_edit(session: Session, settings: Settings, clip: Clip) -> ClipEdit
         ],
         frame_rate=round(float(source.rate), 3),
         renders=[read_render(render) for render in clip.renders],
+    )
+
+
+def read_version(clip: Clip, version: ClipVersion) -> VersionRead:
+    return VersionRead(
+        number=version.number,
+        created_at=version.created_at,
+        is_exported=any(r.version_id == version.id and r.path is not None for r in clip.renders),
+    )
+
+
+def read_version_detail(session: Session, clip: Clip, version: ClipVersion) -> VersionDetail:
+    return VersionDetail(
+        **read_version(clip, version).model_dump(),
+        choices=editing.version_choices(session, clip, version),
     )
 
 

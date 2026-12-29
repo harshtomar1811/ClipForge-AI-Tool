@@ -30,6 +30,7 @@ echo   check-framing     Test the vertical frame on drawn people
 echo   evaluate-framing  Measure the vertical frames of your own clips
 echo   check-render      Test finished videos: size, sound, captions and speed
 echo   test              Run all tests
+echo   test-browser      Test the pages in Chromium and Firefox
 echo   types             Update the TypeScript types after an API change
 echo   update-links      Get the newest downloader when YouTube links stop working
 echo   run               Run one backend tool, for example: .\clipforge run alembic history

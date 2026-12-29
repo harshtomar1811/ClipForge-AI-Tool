@@ -7,12 +7,16 @@ Only `timemap.py` turns them into times of the finished clip.
 """
 
 from enum import StrEnum
+from typing import Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from clipforge.engines.edit.styles import CaptionStyle
 from clipforge.engines.speech.types import Span
 from clipforge.engines.vision.types import Part
+
+# Shorter than this is not a clip any more.
+SHORTEST_CLIP_MS = 1_000
 
 
 class CutKind(StrEnum):
@@ -26,6 +30,8 @@ class CutKind(StrEnum):
     WORD = "word"
     # Somebody speaks, but the transcript has no words. Only suggested.
     UNCLEAR = "unclear"
+    # You took it out yourself, in the text or on the timeline.
+    OWN = "own"
 
 
 class Cut(Span):
@@ -90,8 +96,16 @@ class EditChoices(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
+    # Where the clip begins and ends in the video. None: as you accepted it.
+    start_ms: int | None = Field(default=None, ge=0)
+    end_ms: int | None = Field(default=None, ge=0)
+    # What you took out: from the first deleted word to the last one, or any other piece.
+    removed: list[Span] = Field(default_factory=list, max_length=500)
+
     # The ID of a caption style. None: no captions.
     captions: str | None = "bold"
+    # This style with your changes, only for this clip. None: exactly as it is saved.
+    look: CaptionStyle | None = None
     headline: str = Field(default="", max_length=120)
     headline_seconds: float = Field(default=3.0, ge=0, le=600)
     shorten_silences: bool = True
@@ -102,3 +116,15 @@ class EditChoices(BaseModel):
     switched: list[str] = Field(default_factory=list, max_length=500)
     zooms: bool = False
     even_loudness: bool = True
+
+    @model_validator(mode="after")
+    def _is_a_clip(self) -> Self:
+        if (
+            self.start_ms is not None
+            and self.end_ms is not None
+            and self.end_ms - self.start_ms < SHORTEST_CLIP_MS
+        ):
+            raise ValueError("A clip must be at least one second long")
+        if any(span.end_ms <= span.start_ms for span in self.removed):
+            raise ValueError("A removed piece must end after it begins")
+        return self

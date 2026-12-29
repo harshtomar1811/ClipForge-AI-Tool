@@ -73,7 +73,7 @@ export function FinishedExports({ renders }: { renders: Render[] }) {
                 playsInline
                 src={renderUrl(render.id)}
                 aria-label={`The finished clip ${render.title}`}
-                className="mx-auto aspect-9/16 max-h-[70dvh] rounded-lg bg-black"
+                className="mx-auto aspect-9/16 max-h-[70dvh] rounded-lg bg-screen"
               >
                 <track kind="captions" />
               </video>

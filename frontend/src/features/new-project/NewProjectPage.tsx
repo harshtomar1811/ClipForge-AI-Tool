@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 
+import type { HighlightRequest } from '@/api/highlights'
 import { useSourceOptions } from '@/api/projects'
 import { PageHeader } from '@/components/PageHeader'
 import { SegmentedControl } from '@/components/SegmentedControl'
 import { DEFAULT_SPEECH, SpeechOptions } from '@/components/SpeechOptions'
 import { Card } from '@/components/ui/card'
+import { ClipOptions, DEFAULT_CLIPS } from '@/features/new-project/ClipOptions'
 import { FileUpload } from '@/features/new-project/FileUpload'
 import { LinkImportForm } from '@/features/new-project/LinkImportForm'
 import { useUpload } from '@/features/new-project/uploadContext'
@@ -20,6 +22,7 @@ const SOURCES: { value: Source; label: string }[] = [
 export function NewProjectPage() {
   const [source, setSource] = useState<Source>('file')
   const [speech, setSpeech] = useState(DEFAULT_SPEECH)
+  const [clips, setClips] = useState<HighlightRequest | null>(DEFAULT_CLIPS)
   const options = useSourceOptions()
   const { upload, dismiss } = useUpload()
   const navigate = useNavigate()
@@ -39,6 +42,9 @@ export function NewProjectPage() {
       <Card aria-label="Speech" className="sm:p-6">
         <SpeechOptions value={speech} onChange={setSpeech} />
       </Card>
+      <Card aria-label="Clips" className="sm:p-6">
+        <ClipOptions value={clips} onChange={setClips} />
+      </Card>
       <Card aria-label="Add a video" className="space-y-6 sm:p-6">
         {hasLinks && (
           <SegmentedControl
@@ -49,9 +55,9 @@ export function NewProjectPage() {
           />
         )}
         {source === 'link' && hasLinks ? (
-          <LinkImportForm speech={speech} />
+          <LinkImportForm wishes={{ speech, clips }} />
         ) : (
-          <FileUpload speech={speech} />
+          <FileUpload wishes={{ speech, clips }} />
         )}
       </Card>
     </div>

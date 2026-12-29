@@ -15,6 +15,7 @@ _FILES = {
     FontName.BALOO: "Baloo2-ExtraBold.ttf",
     FontName.MUKTA: "Mukta-SemiBold.ttf",
 }
+LABELS = {FontName.POPPINS: "Poppins", FontName.BALOO: "Baloo", FontName.MUKTA: "Mukta"}
 
 
 @dataclass(frozen=True)
@@ -22,9 +23,15 @@ class Font:
     path: Path
     # The name under which the caption drawer finds it.
     family: str
-    # The drawer measures a font by its line height, and not by the size of its letters.
-    line_height: float
+    # How far a line reaches above and below the line that the letters stand on.
+    ascent: float
+    descent: float
     widths: dict[int, float]
+
+    @property
+    def line_height(self) -> float:
+        """The drawer measures a font by this, and not by the size of its letters."""
+        return self.ascent + self.descent
 
     def width(self, text: str) -> float:
         """For a letter size of 1. Hindi letters that join get a little narrower than this."""
@@ -44,6 +51,7 @@ def load_font(name: FontName) -> Font:
         return Font(
             path=path,
             family=file["name"].getDebugName(1),
-            line_height=(measures.usWinAscent + measures.usWinDescent) / unit,
+            ascent=measures.usWinAscent / unit,
+            descent=measures.usWinDescent / unit,
             widths={code: advance[glyph][0] / unit for code, glyph in file.getBestCmap().items()},
         )

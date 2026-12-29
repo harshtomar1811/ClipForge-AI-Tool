@@ -28,7 +28,7 @@ export function VideoPlayer({
       preload="metadata"
       poster={project.thumbnail_id ? mediaUrl(project.thumbnail_id) : undefined}
       src={mediaUrl(previewId)}
-      className={cn('aspect-video w-full rounded-xl border bg-black', className)}
+      className={cn('aspect-video w-full rounded-xl border bg-screen', className)}
     >
       <track
         kind="captions"

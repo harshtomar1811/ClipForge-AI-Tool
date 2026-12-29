@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { Candidate, Clip, HighlightOptions, Highlights } from '@/api/highlights'
 import { countMoments } from '@/features/transcript/TranscriptSidebar'
-import { fakeApi, makeJob, makeProject, renderApp } from './helpers'
+import { fakeApi, makeClip, makeJob, makeProject, renderApp } from './helpers'
 
 const project = makeProject({ has_transcript: true })
 const address = `/projects/${project.id}`
@@ -23,7 +23,12 @@ const options: HighlightOptions = {
   ],
 }
 
-function makeClip(id: string, rank: number, headline: string, changes: Partial<Candidate> = {}) {
+function makeCandidate(
+  id: string,
+  rank: number,
+  headline: string,
+  changes: Partial<Candidate> = {},
+) {
   return {
     id,
     rank,
@@ -81,8 +86,8 @@ function makeHighlights(changes: Partial<Highlights['run']> = {}): Highlights {
     },
     runs: [{ id: 'run', created_at: '2026-12-27T12:00:00Z' }],
     candidates: [
-      makeClip('a', 1, 'The day the oven burned'),
-      makeClip('b', 2, 'Why bakeries fail'),
+      makeCandidate('a', 1, 'The day the oven burned'),
+      makeCandidate('b', 2, 'Why bakeries fail'),
     ],
   }
 }
@@ -139,16 +144,9 @@ describe('the generated clips', () => {
       ...answers(highlights, clips),
       'POST /candidates/a/accept': (body) => {
         sent.push(body)
-        clips.push({
-          id: 'clip',
-          candidate_id: 'a',
-          title: 'Said 1',
-          start_ms: 30_000,
-          end_ms: 55_000,
-          created_at: '2026-12-27T12:00:00Z',
-          is_framed: false,
-          parts_to_check: 0,
-        })
+        clips.push(
+          makeClip({ candidate_id: 'a', title: 'Said 1', start_ms: 30_000, end_ms: 55_000 }),
+        )
         return { body: { ...highlights.candidates[0], status: 'accepted' } }
       },
       'POST /candidates/a/restore': () => {
@@ -165,9 +163,23 @@ describe('the generated clips', () => {
     expect(sent).toEqual([{ title: 'Said 1' }])
     expect(screen.getByText('Said 1')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Remove' }))
+    await user.click(screen.getByRole('button', { name: 'More for Said 1' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Remove' }))
     await user.click(await screen.findByRole('radio', { name: 'Suggested 2' }))
     expect(screen.getByRole('article', { name: 'The day the oven burned' })).toBeInTheDocument()
+  })
+
+  it('keeps the filters in the address', async () => {
+    const user = userEvent.setup()
+    fakeApi(answers(makeHighlights()))
+    const router = renderApp(page)
+    await screen.findByRole('article', { name: 'The day the oven burned' })
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Length' }), 'Over 60 s')
+    expect(await screen.findByText('No clip fits these filters.')).toBeInTheDocument()
+    expect(router.state.location.search).toBe('?length=long')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Length' }), 'All lengths')
+    expect(await screen.findByRole('article', { name: 'The day the oven burned' })).toBeVisible()
+    expect(router.state.location.search).toBe('')
   })
 
   it('hides a rejected clip', async () => {

@@ -1,10 +1,10 @@
 import {
   ArrowLeftIcon,
-  ClapperboardIcon,
   DownloadIcon,
   FilmIcon,
   FrameIcon,
   PauseIcon,
+  PencilIcon,
   PlayIcon,
   RefreshCwIcon,
 } from 'lucide-react'
@@ -38,6 +38,7 @@ import { partAt } from '@/features/framing/geometry'
 import { PartEditor } from '@/features/framing/PartEditor'
 import { Timeline } from '@/features/framing/Timeline'
 import { useStage } from '@/features/framing/useStage'
+import { filled } from '@/lib/filled'
 import { formatDate, formatDuration } from '@/lib/format'
 
 /** The vertical frame of one clip: what ClipForge chose, and how to change it. */
@@ -91,9 +92,9 @@ export function FramingPage() {
                 Frame again
               </Button>
               <Button asChild size="sm">
-                <Link to={`/clips/${projectId}/${clipId}/export`}>
-                  <ClapperboardIcon />
-                  Finish and export
+                <Link to={`/clips/${projectId}/${clipId}/edit`}>
+                  <PencilIcon />
+                  Open the editor
                 </Link>
               </Button>
             </>
@@ -175,7 +176,7 @@ function Stage({
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_16rem] xl:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="min-w-0 space-y-4">
           <div
-            className="relative overflow-hidden rounded-xl border bg-black"
+            className="relative overflow-hidden rounded-xl border bg-screen"
             style={{ aspectRatio: `${crop.width} / ${crop.height}`, maxHeight: '60dvh' }}
           >
             <video
@@ -212,8 +213,9 @@ function Stage({
               max={crop.end_ms}
               step={40}
               value={stage.time}
+              style={filled(stage.time, crop.start_ms, crop.end_ms)}
               onChange={(event) => stage.jump(Number(event.target.value))}
-              className="min-w-0 flex-1 cursor-pointer accent-primary-text"
+              className="min-w-0 flex-1 cursor-pointer"
             />
             <span className="text-sm text-muted-foreground tabular-nums">
               {formatDuration(Math.max(0, stage.time - crop.start_ms))} /{' '}
@@ -239,7 +241,7 @@ function Stage({
         </div>
 
         <aside className="space-y-6 max-lg:order-first max-lg:grid max-lg:grid-cols-[minmax(0,12rem)_minmax(0,1fr)] max-lg:items-start max-lg:gap-4 max-lg:space-y-0">
-          <canvas ref={stage.vertical} className="aspect-9/16 w-full rounded-xl border bg-black">
+          <canvas ref={stage.vertical} className="aspect-9/16 w-full rounded-xl border bg-screen">
             The vertical picture
           </canvas>
           <div className="space-y-6">

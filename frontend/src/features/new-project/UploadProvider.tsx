@@ -20,7 +20,7 @@ export function UploadProvider({ children }: { children: ReactNode }) {
   const client = useQueryClient()
 
   const start = useCallback(
-    async (file: File, { speech, allowDuplicate = false }: UploadOptions) => {
+    async (file: File, { speech, clips, allowDuplicate = false }: UploadOptions) => {
       if (running.current) return
       const controller = new AbortController()
       running.current = controller
@@ -28,6 +28,7 @@ export function UploadProvider({ children }: { children: ReactNode }) {
       try {
         const project = await uploadVideo(file, {
           speech,
+          clips,
           allowDuplicate,
           signal: controller.signal,
           onProgress: (sent) => setUpload({ status: 'sending', file, sent }),

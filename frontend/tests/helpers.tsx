@@ -3,6 +3,7 @@ import { render } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { vi } from 'vitest'
 
+import type { Clip } from '@/api/highlights'
 import type { Job } from '@/api/jobs'
 import type { ProjectDetail, SourceOptions } from '@/api/projects'
 import type { SystemReport } from '@/api/system'
@@ -95,6 +96,7 @@ export function makeProject(changes: Partial<ProjectDetail> = {}): ProjectDetail
     language: 'auto',
     speaker_count: null,
     has_transcript: false,
+    clips: 0,
     steps: [
       { stage: 'audio', label: 'Extract the sound', status: 'completed', progress: 1 },
       { stage: 'preview', label: 'Make the preview', status: 'completed', progress: 1 },
@@ -112,6 +114,23 @@ export function makeProject(changes: Partial<ProjectDetail> = {}): ProjectDetail
       },
     ],
     jobs: [],
+    ...changes,
+  }
+}
+
+export function makeClip(changes: Partial<Clip> = {}): Clip {
+  return {
+    id: '33333333-3333-4333-8333-333333333333',
+    candidate_id: 'candidate',
+    title: 'The day the oven burned',
+    start_ms: 10_000,
+    end_ms: 30_000,
+    created_at: '2026-12-28T12:00:00Z',
+    changed_at: '2026-12-28T12:00:00Z',
+    is_edited: false,
+    picture: '/api/v1/clips/33333333-3333-4333-8333-333333333333/picture?key=1',
+    is_framed: false,
+    parts_to_check: 0,
     ...changes,
   }
 }

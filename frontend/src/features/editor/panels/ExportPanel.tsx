@@ -1,50 +1,43 @@
 import { DownloadIcon } from 'lucide-react'
 import { useState } from 'react'
 
-import {
-  isRunning,
-  useRenderClip,
-  type Choices,
-  type ClipEdit,
-  type Plan,
-  type RenderSettings,
-} from '@/api/exports'
+import { isRunning, useRenderClip, type RenderSettings } from '@/api/exports'
+import { CheckOption } from '@/components/CheckOption'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { SegmentedControl } from '@/components/SegmentedControl'
 import { Button } from '@/components/ui/button'
-import { Card, CardTitle } from '@/components/ui/card'
+import { useEditor } from '@/features/editor/editorContext'
+import { FinishedExports } from '@/features/editor/panels/FinishedExports'
+import { Versions } from '@/features/editor/panels/Versions'
 import { formatDuration } from '@/lib/format'
 
-export function ExportOptions({
-  edit,
-  plan,
-  choices,
-  isSaved,
-  isSaving,
-  onSave,
-}: {
-  edit: ClipEdit
-  plan: Plan
-  choices: Choices
-  isSaved: boolean
-  isSaving: boolean
-  onSave: () => void
-}) {
+/** The last step: how the file should be, and the finished files. */
+export function ExportPanel() {
+  const { edit, choices, plan, change, saveNow } = useEditor()
   const [settings, setSettings] = useState<RenderSettings>({
     height: 1920,
     quality: 'fast',
     frame_rate: 'source',
   })
+  const [saveError, setSaveError] = useState<Error | null>(null)
   const render = useRenderClip(edit.id)
   const size = edit.sizes.find((option) => option.height === settings.height)
+
+  const start = async () => {
+    setSaveError(null)
+    try {
+      await saveNow()
+    } catch (error) {
+      setSaveError(error as Error)
+      return
+    }
+    render.mutate({ ...settings, choices })
+  }
+
   return (
-    <Card aria-label="Export" className="space-y-5">
-      <CardTitle>Export</CardTitle>
-      <div className="flex flex-wrap gap-x-8 gap-y-4">
-        <div className="space-y-2">
-          <p aria-hidden className="text-sm font-medium">
-            Size
-          </p>
+    <div className="space-y-6">
+      <div className="space-y-5">
+        <Choice label="Size">
           <SegmentedControl
             label="Size"
             options={[
@@ -56,11 +49,8 @@ export function ExportOptions({
               setSettings({ ...settings, height: height === '3840' ? 3840 : 1920 })
             }
           />
-        </div>
-        <div className="space-y-2">
-          <p aria-hidden className="text-sm font-medium">
-            Quality
-          </p>
+        </Choice>
+        <Choice label="Quality">
           <SegmentedControl
             label="Quality"
             options={[
@@ -70,12 +60,9 @@ export function ExportOptions({
             value={settings.quality}
             onChange={(quality) => setSettings({ ...settings, quality })}
           />
-        </div>
+        </Choice>
         {edit.frame_rate > 31 && (
-          <div className="space-y-2">
-            <p aria-hidden className="text-sm font-medium">
-              Pictures per second
-            </p>
+          <Choice label="Pictures per second">
             <SegmentedControl
               label="Pictures per second"
               options={[
@@ -85,10 +72,26 @@ export function ExportOptions({
               value={settings.frame_rate}
               onChange={(rate) => setSettings({ ...settings, frame_rate: rate })}
             />
-          </div>
+          </Choice>
         )}
+        <CheckOption
+          label="Slow zooms"
+          text={
+            choices.zooms && plan.zooms.length === 0
+              ? 'No good moment for a zoom was found in this clip.'
+              : 'The picture comes a little closer at important words.'
+          }
+          isOn={choices.zooms}
+          onChange={(zooms) => change({ zooms })}
+        />
+        <CheckOption
+          label="Even loudness"
+          text="Quiet recordings get louder, loud ones quieter. You hear this only in the finished file."
+          isOn={choices.even_loudness}
+          onChange={(even_loudness) => change({ even_loudness })}
+        />
       </div>
-      <div className="space-y-1 text-sm text-muted-foreground">
+      <div className="space-y-1 text-xs text-muted-foreground">
         <p>
           {size?.width ?? 1080} × {settings.height} pixels, {formatDuration(plan.length_ms)} long.{' '}
           {settings.quality === 'fast'
@@ -103,16 +106,24 @@ export function ExportOptions({
           </p>
         )}
       </div>
-      {render.error && <ErrorNotice error={render.error} />}
-      <div className="flex flex-wrap items-center gap-3">
-        <Button disabled={render.isPending} onClick={() => render.mutate({ ...settings, choices })}>
-          <DownloadIcon />
-          {edit.renders.some(isRunning) ? 'Export this too' : 'Export'}
-        </Button>
-        <Button variant="outline" disabled={isSaved || isSaving} onClick={onSave}>
-          {isSaved ? 'Saved' : 'Save for later'}
-        </Button>
-      </div>
-    </Card>
+      {(saveError ?? render.error) && <ErrorNotice error={(saveError ?? render.error)!} />}
+      <Button className="w-full" disabled={render.isPending} onClick={() => void start()}>
+        <DownloadIcon />
+        {edit.renders.some(isRunning) ? 'Export this too' : 'Export'}
+      </Button>
+      <FinishedExports renders={edit.renders} />
+      <Versions />
+    </div>
+  )
+}
+
+function Choice({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <p aria-hidden className="text-sm">
+        {label}
+      </p>
+      {children}
+    </div>
   )
 }

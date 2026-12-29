@@ -137,3 +137,73 @@ def test_levels_are_measured_in_decibels() -> None:
     assert levels.loud_part(5_100, 5_900) == -90
     moment, level = levels.quietest(6_500, 7_200)
     assert (moment > 7_000, level) == (True, -90)
+
+
+# What you delete yourself
+
+
+def _own(words: list[TranscriptWord], *removed: tuple[int, int], **more: object) -> list[Cut]:
+    spans = [Span(start_ms=a, end_ms=b) for a, b in removed]
+    return [c for c in _find(words, removed=spans, **more) if c.kind == CutKind.OWN]
+
+
+def _sentence() -> list[TranscriptWord]:
+    """Ten words of 900 milliseconds, with 100 between them."""
+    return [_word(f"w{i}", i * 1_000 + 50, i * 1_000 + 950) for i in range(10)]
+
+
+def test_deleted_words_go_and_their_neighbours_stay_complete() -> None:
+    (cut,) = _own(_sentence(), (3_050, 4_950))
+    assert (cut.text, cut.is_on) == ("w3 w4", True)
+    assert 2_950 <= cut.start_ms <= 3_050
+    assert 4_950 <= cut.end_ms <= 5_050
+
+
+def test_words_deleted_one_after_the_other_are_one_cut() -> None:
+    (cut,) = _own(_sentence(), (4_050, 4_950), (3_050, 3_950), (5_050, 5_950))
+    assert cut.text == "w3 w4 w5"
+    # A word between them stays, so these are two cuts.
+    assert len(_own(_sentence(), (3_050, 3_950), (5_050, 5_950))) == 2
+
+
+def test_a_careless_border_never_goes_through_a_word() -> None:
+    # From the middle of w2, a little early, to the middle of w5, a little late.
+    (cut,) = _own(_sentence(), (2_600, 5_600))
+    assert cut.text == "w3 w4 w5"
+    # The rest of w5 goes too. Half of a word would only be a noise.
+    assert (cut.start_ms, cut.end_ms) == (2_950, 5_950)
+
+
+def test_without_its_first_or_last_words_a_clip_begins_and_ends_with_the_others() -> None:
+    first, last = _own(_sentence(), (50, 1_950), (8_050, 9_950))
+    assert first.start_ms == 0
+    assert last.end_ms == 10_000
+
+
+def test_a_piece_without_words_is_cut_exactly_as_you_marked_it() -> None:
+    words = [_word("a", 0, 1_000), _word("b", 6_000, 9_900)]
+    cuts = _own(words, (2_000, 2_500), (3_000, 3_500), longest_gap_ms=5_000)
+    assert [(c.start_ms, c.end_ms) for c in cuts] == [(2_000, 2_500), (3_000, 3_500)]
+    # Without any words, for example in music, it works as well.
+    (cut,) = _own([], (2_000, 2_500))
+    assert (cut.start_ms, cut.end_ms) == (2_000, 2_500)
+
+
+def test_deleting_words_does_not_leave_a_long_pause() -> None:
+    words = [_word("a", 100, 1_000), _word("b", 1_600, 3_000), _word("c", 3_600, 9_900)]
+    assert _find(words) == []
+    cuts = _find(words, removed=[Span(start_ms=1_600, end_ms=3_000)])
+    gone = sum(cut.length_ms for cut in cuts if cut.is_on)
+    assert 3_600 - 1_000 - gone == 250
+
+
+def test_a_cut_moves_to_the_quietest_moment() -> None:
+    words = [_word("a", 0, 1_000), _word("b", 1_000, 2_000), _word("c", 2_000, 9_900)]
+    quiet = _levels([(0, 1_020), (1_060, 1_940), (1_980, 9_900)])
+    (cut,) = _own(words, (1_000, 2_000), levels=quiet)
+    assert 1_020 <= cut.start_ms <= 1_060
+    assert 1_940 <= cut.end_ms <= 1_980
+    assert not cut.is_rough
+    (rough,) = _own(words, (1_000, 2_000), levels=_levels([(0, 9_900)]))
+    assert rough.is_rough
+    assert (rough.start_ms, rough.end_ms) == (1_000, 2_000)

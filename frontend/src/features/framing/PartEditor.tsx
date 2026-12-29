@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/input'
 import { colourOf } from '@/features/framing/drawing'
 import { windowAt } from '@/features/framing/geometry'
+import { filled } from '@/lib/filled'
 import { formatDuration } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -273,6 +274,7 @@ function PlaceSlider({
         max={1 - size}
         step={0.005}
         value={place}
+        style={filled(place, 0, 1 - size)}
         onChange={(event) => {
           const value = Number(event.target.value)
           setPlace(value)
@@ -281,7 +283,7 @@ function PlaceSlider({
         // Saved when you let go, not at every step.
         onPointerUp={save}
         onKeyUp={save}
-        className="w-full cursor-pointer accent-primary-text"
+        className="w-full cursor-pointer"
       />
     </label>
   )

@@ -1,6 +1,7 @@
 import { createContext, use } from 'react'
 
 import type { ApiError } from '@/api/client'
+import type { HighlightRequest } from '@/api/highlights'
 import type { TranscriptRequest } from '@/api/transcripts'
 
 export type UploadState =
@@ -10,7 +11,12 @@ export type UploadState =
   | { status: 'done'; file: File; projectId: string }
   | { status: 'failed'; file: File; error: ApiError }
 
-export type UploadOptions = { speech: TranscriptRequest; allowDuplicate?: boolean }
+export type UploadOptions = {
+  speech: TranscriptRequest
+  /** Null: do not look for clips by itself. */
+  clips: HighlightRequest | null
+  allowDuplicate?: boolean
+}
 
 type UploadContextValue = {
   upload: UploadState

@@ -15,7 +15,7 @@ from clipforge.engines.edit.types import (
 from clipforge.engines.highlights.words import COMMON
 from clipforge.engines.speech.text import normalise
 from clipforge.engines.speech.types import Mark, Segment, Span, TranscriptWord
-from clipforge.engines.vision.types import Layout, Part
+from clipforge.engines.vision.types import Layout, Part, Reason
 
 # Common for online videos. The apps turn louder ones down anyway.
 LOUDNESS = -14.0
@@ -63,12 +63,13 @@ def make_plan(
     ]
     spoken: list[TranscriptWord] = [word for word, _ in said]
     headline = " ".join(choices.headline.split())
+    parts = fit_parts(parts, clip)
     return EditPlan(
         start_ms=clip.start_ms,
         end_ms=clip.end_ms,
         width=size[0],
         height=size[1],
-        parts=list(parts),
+        parts=parts,
         cuts=find_cuts(clip, spoken, marks, choices, levels),
         words=words,
         captions=style,
@@ -76,6 +77,32 @@ def make_plan(
         zooms=find_zooms(parts, words) if choices.zooms else [],
         loudness=LOUDNESS if choices.even_loudness else None,
     )
+
+
+def fit_parts(parts: Sequence[Part], clip: Span) -> list[Part]:
+    """The layouts from the beginning to the end of the clip.
+
+    You can make a clip longer than what was framed. Nobody has looked for faces there
+    yet, so the whole picture is shown, and nothing is cut off.
+    """
+    fitted: list[Part] = []
+    time = clip.start_ms
+
+    def show_everything(until: int) -> None:
+        if until > time:
+            fitted.append(
+                Part(start_ms=time, end_ms=until, layout=Layout.FIT, reason=Reason.UNCLEAR)
+            )
+
+    for part in sorted(parts, key=lambda part: part.start_ms):
+        start, end = max(time, part.start_ms), min(clip.end_ms, part.end_ms)
+        if end <= start:
+            continue
+        show_everything(start)
+        fitted.append(part.model_copy(update={"start_ms": start, "end_ms": end}))
+        time = end
+    show_everything(clip.end_ms)
+    return fitted
 
 
 def find_strong_words(words: Sequence[str], headlines: Sequence[str]) -> set[int]:

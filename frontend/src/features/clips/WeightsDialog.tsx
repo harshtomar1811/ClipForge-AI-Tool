@@ -9,6 +9,7 @@ import {
 } from '@/api/highlights'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { Button } from '@/components/ui/button'
+import { filled } from '@/lib/filled'
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog'
 
 /** Changes how much each question counts. The ranking follows at once. */
@@ -85,10 +86,8 @@ function WeightsForm({
               onChange={(event) =>
                 setWeights({ ...weights, [item.id]: event.target.valueAsNumber })
               }
-              style={{
-                background: `linear-gradient(to right, var(--primary-text) ${weights[item.id] * 200}%, var(--input) 0)`,
-              }}
-              className="my-1.5 h-1.5 w-full cursor-pointer appearance-none rounded-full [&::-moz-range-thumb]:size-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-foreground [&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-foreground"
+              style={filled(weights[item.id], 0, 0.5)}
+              className="w-full cursor-pointer"
             />
             <span className="text-xs text-muted-foreground">{item.question}</span>
           </label>

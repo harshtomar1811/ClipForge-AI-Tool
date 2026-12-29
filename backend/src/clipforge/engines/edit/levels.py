@@ -1,4 +1,4 @@
-"""How loud the clip is at every moment. Shows where a cut can hide."""
+"""How loud the clip is at every moment. Shows where a cut can hide, and draws the waves."""
 
 import wave
 from dataclasses import dataclass
@@ -8,6 +8,8 @@ import numpy as np
 import numpy.typing as npt
 
 STEP_MS = 10
+# The waves on the timeline need less detail than the search for cuts.
+PEAK_STEP_MS = 20
 _QUIETEST = -90.0
 
 
@@ -43,11 +45,25 @@ class SoundLevels:
 
 def read_levels(path: Path, start_ms: int, end_ms: int) -> SoundLevels:
     """Measure a part of the prepared sound: one channel, 16 bits."""
+    samples, rate = _read_samples(path, start_ms, end_ms)
+    return measure(samples, rate, start_ms)
+
+
+def read_peaks(path: Path, start_ms: int, end_ms: int) -> list[int]:
+    """The highest point of the wave in every fiftieth of a second, from 0 to 100."""
+    samples, rate = _read_samples(path, start_ms, end_ms)
+    step = rate * PEAK_STEP_MS // 1000
+    count = len(samples) // step
+    highest = np.abs(samples[: count * step]).reshape(count, step).max(axis=1, initial=0.0)
+    return [int(value) for value in np.rint(highest * 100)]
+
+
+def _read_samples(path: Path, start_ms: int, end_ms: int) -> tuple[npt.NDArray[np.float64], int]:
     with wave.open(str(path)) as file:
         rate = file.getframerate()
         file.setpos(min(file.getnframes(), start_ms * rate // 1000))
         data = file.readframes(max(0, end_ms - start_ms) * rate // 1000)
-    return measure(np.frombuffer(data, "<i2") / 32768, rate, start_ms)
+    return np.frombuffer(data, "<i2") / 32768, rate
 
 
 def measure(samples: npt.NDArray[np.float64], rate: int, start_ms: int = 0) -> SoundLevels:

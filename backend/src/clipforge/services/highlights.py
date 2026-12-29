@@ -107,6 +107,13 @@ def request_highlights(
     session: Session, settings: Settings, project_id: uuid.UUID, wish: Wish
 ) -> Job:
     """Start a search. The result of the last search stays until the new one is saved."""
+    job = create_search(session, settings, project_id, wish)
+    session.commit()
+    return job
+
+
+def create_search(session: Session, settings: Settings, project_id: uuid.UUID, wish: Wish) -> Job:
+    """Create the job of a search. The caller commits."""
     project = session.get(Project, project_id)
     if project is None:
         raise NotFoundError("This project does not exist.", details={"project_id": str(project_id)})
@@ -155,7 +162,6 @@ def request_highlights(
         max_attempts=settings.job_max_attempts,
         project_id=project_id,
     )
-    session.commit()
     return job
 
 

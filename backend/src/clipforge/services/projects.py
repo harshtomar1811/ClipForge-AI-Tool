@@ -4,6 +4,7 @@ import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path, PurePath
+from typing import Any
 from urllib.parse import quote
 
 from sqlalchemy import ColumnElement, case, exists, func, or_, select
@@ -13,14 +14,17 @@ from clipforge.core.config import Settings
 from clipforge.core.errors import ConflictError, NotFoundError
 from clipforge.db.models import (
     AssetKind,
+    Clip,
     Job,
     JobStatus,
     MediaAsset,
     Project,
+    Render,
     SourceType,
     Transcript,
 )
 from clipforge.db.types import utc_now
+from clipforge.engines.highlights.types import Wish
 from clipforge.engines.media.inspect import VideoFacts
 from clipforge.engines.media.youtube import video_address
 from clipforge.engines.speech.models import DETECTION_MODELS, SPEAKER_MODEL, ModelStore
@@ -30,6 +34,7 @@ from clipforge.schemas.transcript import SpeechOptions
 from clipforge.services import jobs as job_service
 from clipforge.services.assets import describe_video
 from clipforge.services.pipeline import (
+    FIND_CLIPS,
     SIDE_STAGES,
     SPEECH_STAGES,
     STEPS,
@@ -79,6 +84,8 @@ class Summary:
     projects: int
     processing: int
     video_ms: int
+    clips: int
+    exports: int
     used_bytes: int
 
 
@@ -86,6 +93,10 @@ def clean_title(text: str) -> str:
     """A usable title from a file name or typed text."""
     printable = "".join(character for character in text if character.isprintable())
     return " ".join(printable.split())[:200]
+
+
+def _wishes(find_clips: Wish | None) -> dict[str, Any]:
+    return {FIND_CLIPS: find_clips.model_dump()} if find_clips else {}
 
 
 def create_from_upload(
@@ -100,6 +111,7 @@ def create_from_upload(
     allow_duplicate: bool,
     language: str = "auto",
     speaker_count: int | None = None,
+    find_clips: Wish | None = None,
 ) -> tuple[Project, list[Job]]:
     """Turn a checked upload into a project, and create its first jobs."""
     if not allow_duplicate:
@@ -113,6 +125,7 @@ def create_from_upload(
         title=clean_title(title) or clean_title(PurePath(name).stem) or "Untitled video",
         source_type=SourceType.UPLOAD,
         source_name=clean_title(name) or "video",
+        import_options=_wishes(find_clips),
         language=language,
         speaker_count=speaker_count,
     )
@@ -152,6 +165,7 @@ def create_from_link(
     allow_duplicate: bool,
     language: str = "auto",
     speaker_count: int | None = None,
+    find_clips: Wish | None = None,
 ) -> tuple[Project, list[Job]]:
     """Create a project whose first job downloads the video."""
     address = video_address(video_id)
@@ -164,7 +178,7 @@ def create_from_link(
         title=clean_title(title) or address,
         source_type=SourceType.YOUTUBE,
         source_name=address,
-        import_options={"max_height": max_height},
+        import_options={"max_height": max_height, **_wishes(find_clips)},
         rights_confirmed_at=utc_now(),
         language=language,
         speaker_count=speaker_count,
@@ -186,6 +200,7 @@ def get_project(session: Session, project_id: uuid.UUID) -> tuple[Project, Proje
             selectinload(Project.assets),
             selectinload(Project.jobs),
             selectinload(Project.transcripts).load_only(Transcript.id),
+            selectinload(Project.clips).load_only(Clip.id),
         )
         .execution_options(populate_existing=True)
     ).one_or_none()
@@ -221,6 +236,7 @@ def list_projects(
             selectinload(Project.assets),
             selectinload(Project.jobs),
             selectinload(Project.transcripts).load_only(Transcript.id),
+            selectinload(Project.clips).load_only(Clip.id),
         )
         .order_by(Project.created_at.desc(), Project.id)
         .limit(limit)
@@ -347,5 +363,16 @@ def summarise(session: Session) -> Summary:
     )
     is_source = MediaAsset.kind == AssetKind.SOURCE
     video_ms = session.scalar(select(func.sum(MediaAsset.duration_ms)).where(is_source))
-    used = session.scalar(select(func.sum(MediaAsset.size_bytes)))
-    return Summary(projects, processing or 0, int(video_ms or 0), int(used or 0))
+    clips = session.scalar(select(func.count()).select_from(Clip)) or 0
+    prepared = session.scalar(select(func.sum(MediaAsset.size_bytes)))
+    exports, exported = session.execute(
+        select(func.count(), func.sum(Render.size_bytes)).where(Render.path.is_not(None))
+    ).one()
+    return Summary(
+        projects=projects,
+        processing=processing or 0,
+        video_ms=int(video_ms or 0),
+        clips=clips,
+        exports=exports,
+        used_bytes=int(prepared or 0) + int(exported or 0),
+    )

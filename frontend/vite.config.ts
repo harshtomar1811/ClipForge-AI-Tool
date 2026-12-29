@@ -13,6 +13,9 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react(), tailwindcss()],
+    // Vite allows one server for each cache folder. The browser tests name a folder of their
+    // own, so they can run while ClipForge is running.
+    cacheDir: env.CLIPFORGE_VITE_CACHE || 'node_modules/.vite',
     resolve: {
       alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
     },

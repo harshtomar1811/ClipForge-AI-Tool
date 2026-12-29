@@ -55,6 +55,7 @@ export async function request<Result>(
     method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
     body?: unknown
     signal?: AbortSignal
+    keepalive?: boolean
   } = {},
 ): Promise<Result> {
   let response: Response
@@ -64,6 +65,7 @@ export async function request<Result>(
       headers: options.body === undefined ? undefined : { 'Content-Type': 'application/json' },
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
       signal: options.signal,
+      keepalive: options.keepalive,
     })
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error

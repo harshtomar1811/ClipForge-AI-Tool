@@ -22,7 +22,7 @@ from clipforge.db.base import Base, one_of
 from clipforge.db.types import UtcDateTime, utc_now
 
 if TYPE_CHECKING:
-    from clipforge.db.models.editing import ClipVersion, Render
+    from clipforge.db.models.editing import ClipDraft, ClipVersion, Render
     from clipforge.db.models.framing import ClipFraming, CropPart
     from clipforge.db.models.project import Project
     from clipforge.db.models.transcript import Transcript
@@ -131,6 +131,9 @@ class Clip(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
         order_by="CropPart.start_ms",
+    )
+    draft: Mapped["ClipDraft | None"] = relationship(
+        back_populates="clip", cascade="all, delete-orphan", passive_deletes=True
     )
     versions: Mapped[list["ClipVersion"]] = relationship(
         back_populates="clip",
